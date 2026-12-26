@@ -6,7 +6,7 @@
 
 - **没有网络权限**：安装包的清单里故意不申请 `INTERNET` 权限，系统层面就连不了网，不存在偷偷上传。可以在手机的「应用信息 → 权限」里自己核对。
 - **数据只存本机**：日记只保存在这台手机的应用本地存储里，没有服务器、没有账号、不用注册。
-- **加密保存**：第一次打开自己设置密码（输两次确认）。日记用 AES-GCM 加密，密钥由密码经 PBKDF2（21 万次迭代，每次保存随机盐与随机 IV）派生。密码错误无法解密，没有后门、没有找回。
+- **加密保存**：第一次打开自己设置密码（输两次确认）。日记用 AES-GCM 加密，密钥由密码经 PBKDF2（v1.6 起新加密 60 万次迭代，旧备份按文件头记录的次数兼容读取；每次保存随机盐与随机 IV）派生。密码错误无法解密，没有后门、没有找回。
 - **功能**：写日记（日期、标题、心情、正文）、列表、搜索、编辑、删除、锁定、修改密码。
 - **备份**：可导出加密备份文件（保存到下载文件夹），也可复制备份文本；导入时选文件或粘贴文本，并输入备份的原密码。换手机前请先导出备份。备份文件头含版本与算法参数，兼容旧版备份导入。
 - **v1.1**：存储迁移到 IndexedDB（自动搬运 v1.0 数据）；导出按钮置顶，有未导出修改时锁定会提醒。
@@ -38,7 +38,7 @@ A purely local, private diary app for Android. Author: 岚 (Lan).
 
 - **No internet permission**: the APK deliberately does not request the `INTERNET` permission, so it cannot go online at the system level. Verify it yourself in App info → Permissions.
 - **Local only**: entries live only in this phone's app storage. No server, no account, no sign-up.
-- **Encrypted**: set your own password on first launch. Entries are encrypted with AES-GCM; the key is derived from your password via PBKDF2 (210,000 iterations, random salt and IV per save). Wrong password cannot decrypt. No backdoor, no recovery.
+- **Encrypted**: set your own password on first launch. Entries are encrypted with AES-GCM; the key is derived from your password via PBKDF2 (600,000 iterations for new encryptions from v1.6; old backups are read using the iteration count stored in their header; random salt and IV per save). Wrong password cannot decrypt. No backdoor, no recovery.
 - **Features**: write (date, title, mood, body), list, search, edit, delete, lock, change password.
 - **Backup**: export an encrypted backup file (to Downloads) or copy backup text; import by file or paste with the original password. Export before switching phones.
 - **Install**: Android 8.0+. Personal-developer APK, not on app stores; "unknown developer" prompts are normal for sideloading.
