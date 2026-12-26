@@ -16,7 +16,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -96,14 +95,8 @@ public class MainActivity extends Activity {
                         if (uri == null) throw new Exception("insert failed");
                         try (OutputStream out = resolver.openOutputStream(uri)) {
                             out.write(text.getBytes(StandardCharsets.UTF_8));
-                        }
-                        Toast.makeText(MainActivity.this, "备份已保存到下载文件夹", Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(MainActivity.this, "请复制备份文本自行保存", Toast.LENGTH_LONG).show();
-                    }
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "保存失败，请复制备份文本", Toast.LENGTH_LONG).show();
-                }
+                        }                    } else {                    }
+                } catch (Exception e) {                }
             } });
         }
     }
