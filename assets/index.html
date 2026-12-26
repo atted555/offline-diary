@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>离线日记</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#14161c;color:#e8eaf0}
+header{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0}.sub{color:#9aa3b2;font-size:13px;margin-top:4px}
+main{padding:12px 16px 90px;max-width:720px;margin:auto}
+.card{background:#1e222c;border:1px solid #2c3242;border-radius:14px;padding:16px;margin:12px 0}
+input,textarea,select{width:100%;background:#14161c;color:#e8eaf0;border:1px solid #39415a;border-radius:10px;padding:12px;font-size:16px;margin:6px 0}
+textarea{min-height:140px;resize:vertical}
+button{background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer}
+button.ghost{background:#2c3242}button.danger{background:#8c3038}button.small{padding:8px 12px;font-size:14px}
+button.big{width:100%;padding:16px;font-size:18px;font-weight:700;background:#2e9e5b}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.entry{cursor:pointer}.entry h3{margin:0 0 6px;font-size:17px}.meta{color:#9aa3b2;font-size:13px}
+.preview{color:#c6ccd9;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+#fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border-radius:50%;font-size:30px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.hidden{display:none}.err{color:#ff8a8a;min-height:20px}.ok{color:#8ae6a0}
+.warn{color:#ffd27d;font-size:14px;margin:8px 0}
+label{font-size:14px;color:#c6ccd9}
+.pw-warn{color:#ff3b30;font-weight:800;font-size:19px;line-height:1.5;background:rgba(255,59,48,.12);border:2px solid #ff3b30;border-radius:12px;padding:14px;margin:12px 0}
+.remember{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;color:#ff6b61;margin:10px 0;cursor:pointer}
+.remember input{width:24px;height:24px;flex:none;margin:0;accent-color:#ff3b30}
+button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
+</style></head><body>
+<header><div><h1>离线日记</h1><div class="sub">纯本地 · 不上云 · 无网络权限</div></div>
+<button id="lockBtn" class="ghost small hidden">锁定</button></header>
+<main>
+<section id="setup" class="card hidden"><h2>设置密码</h2>
+<p class="sub">第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。</p>
+<input id="pw1" type="password" placeholder="设置密码（至少6位）" autocomplete="new-password">
+<input id="pw2" type="password" placeholder="再输入一次" autocomplete="new-password">
+<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
+<label class="remember"><input id="setupRemember" type="checkbox">我已记住密码</label>
+<div id="setupErr" class="err"></div><button id="setupBtn" style="width:100%" disabled>创建我的日记</button></section>
+
+<section id="unlock" class="card hidden"><h2>解锁</h2>
+<input id="pw" type="password" placeholder="输入密码" autocomplete="current-password">
+<div id="unlockErr" class="err"></div><button id="unlockBtn" style="width:100%">解锁</button>
+<p class="sub">密码错误无法解密，这是加密本身的保护，没有后门。</p></section>
+
+<section id="app" class="hidden">
+<div class="card"><h3 style="margin-top:0">备份（重要）</h3>
+<div id="exportStatus" class="warn"></div>
+<button id="exportBtn" class="big">⬇ 导出加密备份</button>
+<p class="sub">清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。</p>
+<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。</div>
+<div class="row"><button id="importBtn" class="ghost">导入备份</button>
+<button id="copyBtn" class="ghost">复制备份文本</button></div>
+<input id="fileInput" type="file" accept=".json,application/json,text/plain" class="hidden">
+<textarea id="backupText" placeholder="导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入" style="min-height:80px"></textarea>
+<button id="pasteImportBtn" class="ghost small" style="width:100%">从文本导入</button>
+<div id="backupMsg" class="ok"></div></div>
+<input id="search" placeholder="搜索标题或内容">
+<div id="list"></div>
+<div class="card"><h3>修改密码</h3>
+<input id="oldPw" type="password" placeholder="旧密码">
+<input id="newPw" type="password" placeholder="新密码（至少6位）">
+<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
+<label class="remember"><input id="changeRemember" type="checkbox">我已记住密码</label>
+<div id="changeMsg" class="err"></div><button id="changeBtn" class="ghost" disabled>修改密码</button></div>
+</section>
+
+<section id="editor" class="card hidden"><h2 id="editorTitle">写日记</h2>
+<label>日期</label><input id="eDate" type="date">
+<label>标题</label><input id="eTitle" placeholder="标题">
+<label>心情（可选）</label><input id="eMood" placeholder="比如：开心 / 平静 / 有点累">
+<label>正文</label><textarea id="eBody" placeholder="今天发生了什么……"></textarea>
+<div id="editorErr" class="err"></div>
+<div class="row"><button id="saveBtn">保存</button><button id="cancelBtn" class="ghost">取消</button></div>
+<button id="deleteBtn" class="danger hidden" style="width:100%;margin-top:10px">删除这一篇</button></section>
+</main>
+<button id="fab" class="hidden">＋</button>
+<script>
+"use strict";
+const LS_KEY="offline-diary-v1";
+const ITERATIONS=210000;
+let password=null, entries=[], editingId=null, vaultObj=null;
+let meta={lastExportAt:0,dirty:false};
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(), dec=new TextDecoder();
+function b64(buf){let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
+function unb64(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+
+/* ---------- IndexedDB 存储层（v1.1，替代 localStorage） ---------- */
+function idbOpen(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open("offline-diary-db",1);
+    req.onupgradeneeded=()=>{req.result.createObjectStore("kv");};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function idbGet(key){
+  const db=await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const r=db.transaction("kv","readonly").objectStore("kv").get(key);
+    r.onsuccess=()=>resolve(r.result===undefined?null:r.result);
+    r.onerror=()=>reject(r.error);
+  });
+}
+async function idbSet(key,val){
+  const db=await idbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("kv","readwrite");
+    tx.objectStore("kv").put(val,key);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function loadVault(){
+  let obj=await idbGet("vault");
+  if(!obj){
+    // v1.0 迁移：IndexedDB 为空时读旧 localStorage，搬过来后删旧的
+    try{
+      const old=localStorage.getItem(LS_KEY);
+      if(old){obj=JSON.parse(old);await idbSet("vault",obj);
+        const check=await idbGet("vault");
+        if(check)localStorage.removeItem(LS_KEY);}
+    }catch(e){}
+  }
+  const m=await idbGet("meta");
+  if(m&&typeof m==="object")meta=Object.assign(meta,m);
+  return obj;
+}
+async function saveMeta(){try{await idbSet("meta",meta);}catch(e){}}
+
+/* ---------- 加密：AES-GCM + PBKDF2，每次随机 salt/IV，IV 不复用 ---------- */
+async function deriveKey(pw,salt,iterations,hash){
+  const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:iterations,hash:hash},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptData(pw,list){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pw,salt,ITERATIONS,"SHA-256");
+  const plain=enc.encode(JSON.stringify({magic:"offline-diary",entries:list}));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,plain);
+  // 备份/存储文件头：version + kdf/cipher 全部参数 + salt/iv 与密文一起打包，
+  // 以后换原生 SQLCipher 时可按参数迁移。顶层 salt/iv 保留兼容 v1.0 读取。
+  return {app:"offline-diary",format:"offline-diary-backup",version:2,
+    createdAt:new Date().toISOString(),
+    kdf:{name:"PBKDF2",hash:"SHA-256",iterations:ITERATIONS,salt:b64(salt)},
+    cipher:{name:"AES-GCM",length:256,iv:b64(iv)},
+    salt:b64(salt),iv:b64(iv),data:b64(ct)};
+}
+async function decryptData(pw,obj){
+  // 兼容 v1.0：无 kdf/cipher 头时按旧参数 PBKDF2-SHA256/150000 次读
+  const iterations=(obj.kdf&&obj.kdf.iterations)||150000;
+  const hash=(obj.kdf&&obj.kdf.hash)||"SHA-256";
+  const salt=(obj.kdf&&obj.kdf.salt)||obj.salt;
+  const iv=(obj.cipher&&obj.cipher.iv)||obj.iv;
+  const key=await deriveKey(pw,unb64(salt),iterations,hash);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(obj.data));
+  const parsed=JSON.parse(dec.decode(pt));
+  if(parsed.magic!=="offline-diary"||!Array.isArray(parsed.entries))throw new Error("bad");
+  return parsed.entries;
+}
+async function persist(markDirty){
+  vaultObj=await encryptData(password,entries);
+  await idbSet("vault",vaultObj);
+  if(markDirty!==false){meta.dirty=true;await saveMeta();}
+  updateExportStatus();
+}
+function updateExportStatus(){
+  const el=$("exportStatus");if(!el)return;
+  if(meta.dirty)el.textContent="⚠ 有未导出的修改，建议现在导出备份。";
+  else if(meta.lastExportAt)el.textContent="上次导出："+new Date(meta.lastExportAt).toLocaleString()+"，暂无未导出修改。";
+  else el.textContent="还没有导出过备份。";
+}
+function show(id){["setup","unlock","app","editor"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+  $("fab").classList.toggle("hidden",id!=="app");$("lockBtn").classList.toggle("hidden",id!=="app"&&id!=="editor");}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+  const q=$("search").value.trim().toLowerCase();
+  const list=entries.filter(e=>!q||(e.title+" "+e.body+" "+(e.mood||"")).toLowerCase().includes(q))
+    .slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.createdAt-a.createdAt);
+  $("list").innerHTML=list.length?list.map(e=>
+    '<div class="card entry" data-id="'+e.id+'"><h3>'+esc(e.title||"无标题")+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+esc((e.body||"").slice(0,160))+'</div></div>').join("")
+    :'<div class="card"><p class="sub">还没有日记，点右下角 ＋ 写第一篇。</p></div>';
+  document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openEditor(el.dataset.id));
+}
+function openEditor(id){
+  editingId=id||null;
+  const e=id?entries.find(x=>x.id===id):null;
+  $("editorTitle").textContent=e?"编辑日记":"写日记";
+  $("eDate").value=e?e.date:new Date().toISOString().slice(0,10);
+  $("eTitle").value=e?e.title:"";$("eMood").value=e?(e.mood||""):"";$("eBody").value=e?e.body:"";
+  $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";show("editor");
+}
+$("setupRemember").onchange=()=>{$("setupBtn").disabled=!$("setupRemember").checked;};
+$("changeRemember").onchange=()=>{$("changeBtn").disabled=!$("changeRemember").checked;};
+$("setupBtn").onclick=async()=>{
+  if(!$("setupRemember").checked){$("setupErr").textContent="请先勾选「我已记住密码」。";return;}
+  const a=$("pw1").value,b=$("pw2").value;
+  if(a.length<6){$("setupErr").textContent="密码至少6位。";return;}
+  if(a!==b){$("setupErr").textContent="两次输入不一致。";return;}
+  password=a;entries=[];await persist(false);show("app");render();updateExportStatus();
+};
+$("unlockBtn").onclick=async()=>{
+  const pw=$("pw").value;
+  try{entries=await decryptData(pw,vaultObj);password=pw;$("pw").value="";show("app");render();updateExportStatus();}
+  catch(e){$("unlockErr").textContent="密码错误，无法解密。";}
+};
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlockBtn").click();});
+$("lockBtn").onclick=()=>{
+  if(meta.dirty&&!confirm("有未导出的修改。清应用数据或卸载会清零日记，建议先导出备份。\n\n确定直接锁定吗？（点取消可先去导出）"))return;
+  password=null;entries=[];show("unlock");
+};
+window.addEventListener("beforeunload",e=>{
+  if(password&&meta.dirty){e.preventDefault();e.returnValue="有未导出的修改，建议先导出备份。";}
+});
+$("fab").onclick=()=>openEditor(null);
+$("search").oninput=render;
+$("cancelBtn").onclick=()=>{show("app");render();};
+$("saveBtn").onclick=async()=>{
+  const title=$("eTitle").value.trim(),body=$("eBody").value.trim();
+  if(!title&&!body){$("editorErr").textContent="标题和正文至少写一个。";return;}
+  const data={date:$("eDate").value||new Date().toISOString().slice(0,10),title:title,mood:$("eMood").value.trim(),body:body};
+  if(editingId){Object.assign(entries.find(x=>x.id===editingId),data);}
+  else entries.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),createdAt:Date.now()},data));
+  await persist();show("app");render();
+};
+$("deleteBtn").onclick=async()=>{
+  if(!confirm("确定删除这一篇？删了找不回。"))return;
+  entries=entries.filter(x=>x.id!==editingId);await persist();show("app");render();
+};
+async function doExport(){
+  const obj=await encryptData(password,entries);
+  const text=JSON.stringify(obj,null,2);
+  $("backupText").value=text;
+  if(window.AndroidBridge&&AndroidBridge.saveBackup){AndroidBridge.saveBackup(text);}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download="offline-diary-backup.json";a.click();}
+  meta.lastExportAt=Date.now();meta.dirty=false;await saveMeta();updateExportStatus();
+  $("backupMsg").textContent="备份已生成（加密）。请妥善保存，导入需要原密码。";
+}
+$("exportBtn").onclick=doExport;
+$("copyBtn").onclick=async()=>{
+  if(!$("backupText").value)await doExport();
+  try{await navigator.clipboard.writeText($("backupText").value);$("backupMsg").textContent="已复制备份文本。";}
+  catch(e){$("backupText").select();document.execCommand("copy");$("backupMsg").textContent="已复制备份文本。";}
+};
+async function importText(text){
+  const obj=JSON.parse(text);
+  const pw=prompt("输入这份备份的原密码：");
+  if(pw===null)return;
+  const imported=await decryptData(pw,obj);
+  if(!confirm("导入将覆盖当前全部日记（共 "+imported.length+" 篇），确定？"))return;
+  entries=imported;await persist();render();
+  $("backupMsg").textContent="导入成功，共 "+imported.length+" 篇。建议再导出一份新备份。";
+}
+$("pasteImportBtn").onclick=async()=>{
+  try{await importText($("backupText").value.trim());}
+  catch(e){$("backupMsg").textContent="导入失败：文件不对或密码错误。";}
+};
+$("importBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=async()=>{
+  const f=$("fileInput").files[0];if(!f)return;
+  try{await importText(await f.text());}
+  catch(e){$("backupMsg").textContent="导入失败：文件不对或密码错误。";}
+  $("fileInput").value="";
+};
+$("changeBtn").onclick=async()=>{
+  if(!$("changeRemember").checked){$("changeMsg").textContent="请先勾选「我已记住密码」。";return;}
+  if($("oldPw").value!==password){$("changeMsg").textContent="旧密码不对。";return;}
+  if($("newPw").value.length<6){$("changeMsg").textContent="新密码至少6位。";return;}
+  password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;$("changeBtn").disabled=true;
+  await persist();$("changeMsg").textContent="";$("backupMsg").textContent="密码已修改，旧备份仍需旧密码。请导出新备份。";
+};
+(async()=>{
+  try{vaultObj=await loadVault();}
+  catch(e){vaultObj=null;}
+  show(vaultObj?"unlock":"setup");
+})();
+</script></body></html>
