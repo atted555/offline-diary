@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.lan.offlinediary" android:versionCode="10" android:versionName="1.7.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.lan.offlinediary" android:versionCode="11" android:versionName="1.7.3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <!-- 纯本地：故意不申请 INTERNET 等任何权限 -->
     <application android:label="离线日记" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:enableOnBackInvokedCallback="true">
