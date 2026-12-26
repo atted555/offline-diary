@@ -4,12 +4,13 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.view.View;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -24,10 +25,28 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private static final int REQ_FILE = 1001;
+    private static final int REQ_EXPORT = 1002;
+    private String pendingExportText;
+    private static final String PREFS = "settings";
+    private static final String KEY_SECURE = "flagSecure";
+
+    private boolean secureEnabled() {
+        // v1.7: default ON (privacy positioning), user can toggle off in settings.
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SECURE, true);
+    }
+
+    private void applySecureFlag(boolean enabled) {
+        if (enabled) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applySecureFlag(secureEnabled());
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -60,6 +79,15 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private void notifyExportResult(final String status) {
+        if (webView != null) {
+            webView.post(new Runnable() { public void run() {
+                webView.evaluateJavascript(
+                    "window.__exportResult&&window.__exportResult('" + status + "')", null);
+            } });
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -70,6 +98,23 @@ public class MainActivity extends Activity {
             }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
+        } else if (requestCode == REQ_EXPORT) {
+            String text = pendingExportText;
+            pendingExportText = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                notifyExportResult("cancel");
+                return;
+            }
+            try {
+                // SAF: user picked the location; no storage permission needed.
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (out == null) throw new Exception("open failed");
+                    out.write((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
+                }
+                notifyExportResult("ok");
+            } catch (Exception e) {
+                notifyExportResult("error");
+            }
         }
     }
 
@@ -80,6 +125,39 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface
+        public boolean getSecureFlag() {
+            return secureEnabled();
+        }
+
+        @JavascriptInterface
+        public void setSecureFlag(final boolean enabled) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_SECURE, enabled).apply();
+            runOnUiThread(new Runnable() { public void run() {
+                applySecureFlag(enabled);
+            } });
+        }
+
+        /** v1.7 main backup path: SAF ACTION_CREATE_DOCUMENT, user chooses folder/name. */
+        @JavascriptInterface
+        public void exportBackup(final String text, final String filename) {
+            runOnUiThread(new Runnable() { public void run() {
+                pendingExportText = text;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/octet-stream");
+                intent.putExtra(Intent.EXTRA_TITLE, filename);
+                try {
+                    startActivityForResult(intent, REQ_EXPORT);
+                } catch (Exception e) {
+                    pendingExportText = null;
+                    notifyExportResult("error");
+                }
+            } });
+        }
+
+        /** Legacy v1.6 path (Downloads via MediaStore); kept as fallback, no longer primary. */
         @JavascriptInterface
         public void saveBackup(final String text) {
             runOnUiThread(new Runnable() { public void run() {
@@ -95,8 +173,9 @@ public class MainActivity extends Activity {
                         if (uri == null) throw new Exception("insert failed");
                         try (OutputStream out = resolver.openOutputStream(uri)) {
                             out.write(text.getBytes(StandardCharsets.UTF_8));
-                        }                    } else {                    }
-                } catch (Exception e) {                }
+                        }
+                    }
+                } catch (Exception e) { }
             } });
         }
     }

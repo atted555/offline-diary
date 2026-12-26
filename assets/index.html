@@ -34,11 +34,17 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 .pw-fill{height:100%;width:0;border-radius:99px;background:#ff3b30;transition:width .2s,background .2s}
 .pw-hint{font-size:13px;color:#9aa3b2;margin-top:6px;line-height:1.5;min-height:20px}
 .pw-hint.bad{color:#ff8a8a}
+mark{background:#5b8cff;color:#fff;border-radius:3px;padding:0 2px}
+#backupHint{display:block;width:100%;text-align:left;background:transparent;color:#9aa3b2;border:0;padding:4px 2px 10px;font-size:13px;cursor:pointer}
+#backupHint.dirty{color:#ffd27d}
+details.emergency{margin-top:14px}details.emergency summary{color:#9aa3b2;font-size:14px;cursor:pointer;padding:6px 0}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #2c3242}
+.setrow:last-child{border-bottom:0}.setrow .sub{margin-top:2px}
+.switch{width:26px;height:26px;flex:none;accent-color:#5b8cff;margin:0}
 .dlg-ok{background:#e8eaf0;color:#14161c;font-weight:700}.dlg-danger{background:#3a4152;color:#fff;font-weight:700}
 </style></head><body>
 <header><div><h1 data-i18n="appTitle">离线日记</h1><div class="sub" data-i18n="appSub">纯本地 · 不上云 · 无网络权限</div></div>
-<div class="row" style="flex:none"><button id="langBtn" class="ghost small">EN</button>
-<button id="lockBtn" class="ghost small hidden" data-i18n="lock">锁定</button></div></header>
+<div class="row" style="flex:none"><button id="settingsBtn" class="ghost small" data-i18n="settings">设置</button></div></header>
 <main>
 <section id="setup" class="card hidden"><h2 data-i18n="setupTitle">设置密码</h2>
 <p class="sub" data-i18n="setupDesc">第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。</p>
@@ -55,27 +61,38 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 <p class="sub" data-i18n="unlockNote">密码错误无法解密，这是加密本身的保护，没有后门。</p></section>
 
 <section id="app" class="hidden">
-<div class="card"><h3 style="margin-top:0" data-i18n="backupTitle">备份（重要）</h3>
-<div id="exportStatus" class="warn"></div>
-<button id="exportBtn" class="big" data-i18n="exportBtn">⬇ 导出加密备份</button>
-<p class="sub" data-i18n="exportDesc">清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。</p>
-<div class="pw-warn" data-i18n="pwWarnBackup">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。</div>
-<div class="row"><button id="importBtn" class="ghost" data-i18n="importBtn">导入备份</button>
-<button id="copyBtn" class="ghost" data-i18n="copyBtn">复制备份文本</button></div>
-<input id="fileInput" type="file" accept=".json,application/json,text/plain" class="hidden">
-<textarea id="backupText" data-i18n-ph="backupTextPh" placeholder="导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入" style="min-height:80px"></textarea>
-<button id="pasteImportBtn" class="ghost small" style="width:100%" data-i18n="pasteImportBtn">从文本导入</button>
-<div id="backupMsg" class="ok"></div></div>
 <input id="search" data-i18n-ph="searchPh" placeholder="搜索标题或内容">
+<button id="backupHint" class="hidden"></button>
 <div id="list"></div>
-<div class="card"><h3 data-i18n="changeTitle">修改密码</h3>
+</section>
+
+<section id="settings" class="card hidden"><h2 data-i18n="settings">设置</h2>
+<div class="setrow"><div><div data-i18n="language">语言</div></div><button id="langBtn" class="ghost small">繁</button></div>
+<div class="setrow"><div><div data-i18n="secureToggle">防截屏/隐藏最近任务预览</div><div class="sub" data-i18n="secureDesc">开启后不能截屏，最近任务里看不到日记内容。</div></div><input id="secureToggle" type="checkbox" class="switch"></div>
+<div class="setrow"><div><div data-i18n="backupTitle">备份（重要）</div><div class="sub" id="settingsBackupStatus"></div></div><button id="backupEntryBtn" class="ghost small" data-i18n="open">打开</button></div>
+<div class="setrow" id="lockRow"><div data-i18n="lock">锁定</div><button id="lockBtn" class="ghost small" data-i18n="lock">锁定</button></div>
+<div id="changeCard"><h3 data-i18n="changeTitle">修改密码</h3>
 <input id="oldPw" type="password" data-i18n-ph="oldPwPh" placeholder="旧密码">
 <input id="newPw" type="password" data-i18n-ph="newPwPh" placeholder="新密码（至少8位，含三类字符）">
 <div class="pw-meter"><div class="pw-bar"><div id="changePwFill" class="pw-fill"></div></div><div id="changePwHint" class="pw-hint"></div></div>
 <div class="pw-warn" data-i18n="pwWarn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
 <label class="remember"><input id="changeRemember" type="checkbox"><span data-i18n="remembered">我已记住密码</span></label>
 <div id="changeMsg" class="err"></div><button id="changeBtn" class="ghost" disabled data-i18n="changeTitle">修改密码</button></div>
-</section>
+<button id="settingsBackBtn" class="ghost" style="width:100%;margin-top:16px" data-i18n="back">返回</button></section>
+
+<section id="backup" class="card hidden"><h2 style="margin-top:0" data-i18n="backupTitle">备份（重要）</h2>
+<div id="exportStatus" class="warn"></div>
+<button id="exportBtn" class="big" data-i18n="exportBtn">⬇ 导出加密备份</button>
+<p class="sub" data-i18n="exportDesc">清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。</p>
+<div class="pw-warn" data-i18n="pwWarnBackup">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。</div>
+<button id="importBtn" class="ghost" style="width:100%" data-i18n="importBtn">导入备份</button>
+<input id="fileInput" type="file" accept=".enc,.json,application/json,text/plain,application/octet-stream" class="hidden">
+<details class="emergency"><summary data-i18n="emergency">应急：复制/粘贴备份文本</summary>
+<button id="copyBtn" class="ghost" style="width:100%;margin-top:8px" data-i18n="copyBtn">复制备份文本</button>
+<textarea id="backupText" data-i18n-ph="backupTextPh" placeholder="导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入" style="min-height:80px"></textarea>
+<button id="pasteImportBtn" class="ghost small" style="width:100%" data-i18n="pasteImportBtn">从文本导入</button></details>
+<div id="backupMsg" class="ok"></div>
+<button id="backupBackBtn" class="ghost" style="width:100%;margin-top:16px" data-i18n="back">返回</button></section>
 
 <section id="editor" class="card hidden"><h2 id="editorTitle">写日记</h2>
 <label data-i18n="dateLabel">日期</label><input id="eDate" type="date">
@@ -97,7 +114,8 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 const LS_KEY="offline-diary-v1";
 const ITERATIONS=600000; // v1.6 新加密 60万次；解密按文件头 kdf.iterations 读，兼容旧备份
 let password=null, entries=[], editingId=null, vaultObj=null;
-let meta={lastExportAt:0,dirty:false};
+let meta={lastExportAt:0,dirty:false,revision:0,exportedRevision:0,contentHash:"",exportedHash:""};
+let currentView="setup",viewBeforeSettings="app";
 const $=id=>document.getElementById(id);
 /* ---------- 简/繁/英三语 i18n (v1.6) ---------- */
 const I18N={
@@ -108,9 +126,9 @@ pwWarn:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不�
 pwWarnBackup:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。",
 remembered:"我已记住密码",createDiary:"创建我的日记",unlock:"解锁",pwPh:"输入密码",
 unlockNote:"密码错误无法解密，这是加密本身的保护，没有后门。",
-backupTitle:"备份（重要）",exportBtn:"⬇ 导出加密备份",
+backupTitle:"备份（重要）",exportBtn:"⬇ 导出加密备份文件",
 exportDesc:"清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。",
-importBtn:"导入备份",copyBtn:"复制备份文本",
+importBtn:"从文件导入备份",copyBtn:"复制备份文本",
 backupTextPh:"导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入",
 pasteImportBtn:"从文本导入",searchPh:"搜索标题或内容",changeTitle:"修改密码",
 oldPwPh:"旧密码",newPwPh:"新密码（至少8位，含三类字符）",
@@ -136,7 +154,7 @@ importDone:function(n){return "导入成功，共 "+n+" 篇。建议再导出一
 importFail:"导入失败：文件不对或密码错误。",
 oldPwWrong:"旧密码不对。",newPwTooShort:"新密码至少8位。",
 changeDone:"密码已修改，旧备份仍需旧密码。请导出新备份。",
-dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
+settings:"设置",language:"语言",open:"打开",back:"返回",secureToggle:"防截屏/隐藏最近任务预览",secureDesc:"开启后不能截屏，最近任务里看不到日记内容。",emergency:"应急：复制/粘贴备份文本",backupHintDirty:"有未导出的修改，点此去备份 ›",backupHintNever:"还没有备份过，点此去备份 ›",exportCancelled:"已取消导出，没有生成备份文件。",exportFailed:"导出失败，换个文件夹再试。",dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
 en:{appTitle:"Offline Diary",appSub:"Purely local · No cloud · No internet permission",lock:"Lock",
 setupTitle:"Set Password",setupDesc:"First time here? Set a password. Your diary is encrypted with it and stored only on this phone. If you forget the password, your data cannot be recovered, so please remember it.",
 pwSetPh:"Set password (8+ chars, 3 character types)",pwAgainPh:"Enter it again",
@@ -144,9 +162,9 @@ pwWarn:"⚠ Please remember your password: if you forget it, your diary cannot b
 pwWarnBackup:"⚠ Please remember your password: if you forget it, your diary cannot be recovered, and even the developer cannot unlock it. Backup files also need the original password to import.",
 remembered:"I have remembered my password",createDiary:"Create My Diary",unlock:"Unlock",pwPh:"Enter password",
 unlockNote:"A wrong password cannot decrypt your diary. This is the encryption itself protecting you; there is no backdoor.",
-backupTitle:"Backup (Important)",exportBtn:"⬇ Export Encrypted Backup",
+backupTitle:"Backup (Important)",exportBtn:"⬇ Export Encrypted Backup File",
 exportDesc:"Clearing app data or uninstalling will erase your local diary, so export often. Backup files are encrypted and need the original password to import.",
-importBtn:"Import Backup",copyBtn:"Copy Backup Text",
+importBtn:"Import Backup from File",copyBtn:"Copy Backup Text",
 backupTextPh:"Exported backup text will appear here. You can also paste backup text here to import it.",
 pasteImportBtn:"Import from Text",searchPh:"Search title or content",changeTitle:"Change Password",
 oldPwPh:"Old password",newPwPh:"New password (8+ chars, 3 character types)",
@@ -172,7 +190,7 @@ importDone:function(n){return "Import successful: "+n+" entries. Export a fresh 
 importFail:"Import failed: wrong file or wrong password.",
 oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 8 characters.",
 changeDone:"Password changed. Old backups still need the old password. Export a new backup.",
-dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
+settings:"Settings",language:"Language",open:"Open",back:"Back",secureToggle:"Block screenshots / hide recent-apps preview",secureDesc:"When on, screenshots are blocked and the diary is hidden in recent apps.",emergency:"Emergency: copy/paste backup text",backupHintDirty:"Unexported changes — tap to back up ›",backupHintNever:"No backup yet — tap to back up ›",exportCancelled:"Export cancelled. No backup file was created.",exportFailed:"Export failed. Try another folder.",dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
 ,
 tw:{appTitle:"離線日記",appSub:"純本機 · 不上雲端 · 無網路權限",lock:"鎖定",
 setupTitle:"設定密碼",setupDesc:"第一次使用，請設定一個密碼。日記會用這個密碼加密，只存在這台手機裡。忘記密碼將無法復原資料，請務必記住。",
@@ -181,9 +199,9 @@ pwWarn:"⚠ 請記住密碼：忘記密碼日記無法找回，開發者也解�
 pwWarnBackup:"⚠ 請記住密碼：忘記密碼日記無法找回，開發者也解不開。備份檔案同樣需要原密碼才能匯入。",
 remembered:"我已記住密碼",createDiary:"建立我的日記",unlock:"解鎖",pwPh:"輸入密碼",
 unlockNote:"密碼錯誤無法解密，這是加密本身的保護，沒有後門。",
-backupTitle:"備份（重要）",exportBtn:"⬇ 匯出加密備份",
+backupTitle:"備份（重要）",exportBtn:"⬇ 匯出加密備份檔案",
 exportDesc:"清除應用程式資料或解除安裝會清空本機日記，請勤匯出。備份檔案是加密的，匯入時需要原密碼。",
-importBtn:"匯入備份",copyBtn:"複製備份文字",
+importBtn:"從檔案匯入備份",copyBtn:"複製備份文字",
 backupTextPh:"匯出的備份文字會顯示在這裡，也可以把備份文字貼上到這裡匯入",
 pasteImportBtn:"從文字匯入",searchPh:"搜尋標題或內容",changeTitle:"變更密碼",
 oldPwPh:"舊密碼",newPwPh:"新密碼（至少8位，含三類字元）",
@@ -209,7 +227,7 @@ importDone:function(n){return "匯入成功，共 "+n+" 篇。建議再匯出一
 importFail:"匯入失敗：檔案不對或密碼錯誤。",
 oldPwWrong:"舊密碼不對。",newPwTooShort:"新密碼至少8位。",
 changeDone:"密碼已變更，舊備份仍需舊密碼。請匯出新備份。",
-dlgOk:"確定",dlgLockTitle:"鎖定日記",dlgLockOk:"直接鎖定",dlgDeleteTitle:"刪除日記",dlgDeleteOk:"刪除",dlgImportTitle:"匯入備份",dlgImportOk:"確定匯入"}
+settings:"設定",language:"語言",open:"開啟",back:"返回",secureToggle:"防截圖/隱藏最近任務預覽",secureDesc:"開啟後不能截圖，最近任務裡看不到日記內容。",emergency:"應急：複製/貼上備份文字",backupHintDirty:"有未匯出的修改，點此去備份 ›",backupHintNever:"還沒有備份過，點此去備份 ›",exportCancelled:"已取消匯出，沒有產生備份檔案。",exportFailed:"匯出失敗，換個資料夾再試。",dlgOk:"確定",dlgLockTitle:"鎖定日記",dlgLockOk:"直接鎖定",dlgDeleteTitle:"刪除日記",dlgDeleteOk:"刪除",dlgImportTitle:"匯入備份",dlgImportOk:"確定匯入"}
 };
 let lang="zh";
 try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh"||savedLang==="tw")lang=savedLang;}catch(e){}
@@ -378,6 +396,10 @@ async function loadVault(){
   }
   const m=await idbGet("meta");
   if(m&&typeof m==="object")meta=Object.assign(meta,m);
+  // v1.7 迁移旧 meta：无 revision 时按旧 dirty/lastExportAt 推导
+  if(typeof meta.revision!=="number")meta.revision=meta.dirty?1:0;
+  if(typeof meta.exportedRevision!=="number")meta.exportedRevision=meta.dirty?0:meta.revision;
+  meta.dirty=meta.revision!==meta.exportedRevision;
   return obj;
 }
 async function saveMeta(){try{await idbSet("meta",meta);}catch(e){}}
@@ -413,27 +435,70 @@ async function decryptData(pw,obj){
   if(parsed.magic!=="offline-diary"||!Array.isArray(parsed.entries))throw new Error("bad");
   return parsed.entries;
 }
+async function contentHashOf(list){
+  try{const d=await crypto.subtle.digest("SHA-256",enc.encode(JSON.stringify(list)));return b64(d);}catch(e){return "";}
+}
 async function persist(markDirty){
   vaultObj=await encryptData(password,entries);
   await idbSet("vault",vaultObj);
-  if(markDirty!==false){meta.dirty=true;await saveMeta();}
+  meta.contentHash=await contentHashOf(entries);
+  if(markDirty!==false){meta.revision=(meta.revision||0)+1;meta.dirty=true;}
+  else if(typeof meta.exportedRevision!=="number")meta.exportedRevision=meta.revision||0;
+  meta.dirty=(meta.revision||0)!==(meta.exportedRevision||0);
+  await saveMeta();
   updateExportStatus();
 }
-function updateExportStatus(){
-  const el=$("exportStatus");if(!el)return;
-  if(meta.dirty)el.textContent=t("dirtyWarn");
-  else if(meta.lastExportAt)el.textContent=t("lastExport")(new Date(meta.lastExportAt).toLocaleString(lang==="en"?"en-US":lang==="tw"?"zh-TW":"zh-CN"));
-  else el.textContent=t("neverExported");
+async function markBackedUp(){
+  meta.lastExportAt=Date.now();
+  meta.exportedRevision=meta.revision||0;
+  meta.exportedHash=meta.contentHash||await contentHashOf(entries);
+  meta.dirty=false;await saveMeta();updateExportStatus();
 }
-function show(id){["setup","unlock","app","editor"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
-  $("fab").classList.toggle("hidden",id!=="app");$("lockBtn").classList.toggle("hidden",id!=="app"&&id!=="editor");}
+function isDirty(){return (meta.revision||0)!==(meta.exportedRevision||0);}
+function updateExportStatus(){
+  meta.dirty=isDirty();
+  const when=meta.lastExportAt?new Date(meta.lastExportAt).toLocaleString(lang==="en"?"en-US":lang==="tw"?"zh-TW":"zh-CN"):"";
+  const text=meta.dirty?t("dirtyWarn"):meta.lastExportAt?t("lastExport")(when):t("neverExported");
+  const el=$("exportStatus");if(el)el.textContent=text;
+  const sb=$("settingsBackupStatus");if(sb)sb.textContent=text;
+  const hint=$("backupHint");
+  if(hint){
+    if(meta.dirty){hint.textContent=t("backupHintDirty");hint.className="dirty";}
+    else if(!meta.lastExportAt&&entries.length){hint.textContent=t("backupHintNever");hint.className="dirty";}
+    else if(meta.lastExportAt){hint.textContent=t("lastExport")(when);hint.className="";}
+    else{hint.textContent="";hint.className="hidden";}
+    if(hint.textContent)hint.classList.remove("hidden");
+  }
+}
+function show(id){currentView=id;["setup","unlock","app","editor","settings","backup"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+  $("fab").classList.toggle("hidden",id!=="app");
+  const unlocked=!!password;
+  $("lockRow").classList.toggle("hidden",!unlocked);
+  $("changeCard").classList.toggle("hidden",!unlocked);
+  $("backupEntryBtn").disabled=!unlocked;}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function highlight(text,q){
+  const raw=String(text||"");
+  if(!q)return esc(raw);
+  const lower=raw.toLowerCase();let out="",i=0;
+  while(true){const j=lower.indexOf(q,i);if(j<0){out+=esc(raw.slice(i));break;}
+    out+=esc(raw.slice(i,j))+"<mark>"+esc(raw.slice(j,j+q.length))+"</mark>";i=j+q.length;}
+  return out;
+}
+function snippet(body,q){
+  const raw=String(body||"");
+  if(!q||raw.length<=160)return raw.slice(0,160);
+  const j=raw.toLowerCase().indexOf(q);
+  if(j<0)return raw.slice(0,160);
+  const start=Math.max(0,j-60);
+  return (start>0?"…":"")+raw.slice(start,start+160)+(start+160<raw.length?"…":"");
+}
 function render(){
   const q=$("search").value.trim().toLowerCase();
   const list=entries.filter(e=>!q||(e.title+" "+e.body+" "+(e.mood||"")).toLowerCase().includes(q))
     .slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.createdAt-a.createdAt);
   $("list").innerHTML=list.length?list.map(e=>
-    '<div class="card entry" data-id="'+e.id+'"><h3>'+esc(e.title||t("untitled"))+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+esc((e.body||"").slice(0,160))+'</div></div>').join("")
+    '<div class="card entry" data-id="'+e.id+'"><h3>'+highlight(e.title||t("untitled"),q)+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+highlight(snippet(e.body,q),q)+'</div></div>').join("")
     :'<div class="card"><p class="sub">'+esc(t("emptyList"))+'</p></div>';
   document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openEditor(el.dataset.id));
 }
@@ -446,6 +511,19 @@ function openEditor(id){
   $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";show("editor");
 }
 $("langBtn").onclick=()=>setLang(lang==="zh"?"tw":lang==="tw"?"en":"zh");
+$("settingsBtn").onclick=()=>{if(currentView!=="settings"&&currentView!=="backup")viewBeforeSettings=currentView;show("settings");updateExportStatus();};
+$("settingsBackBtn").onclick=()=>show(password?"app":viewBeforeSettings==="editor"?"app":viewBeforeSettings);
+$("backupEntryBtn").onclick=()=>{show("backup");updateExportStatus();};
+$("backupHint").onclick=()=>{show("backup");updateExportStatus();};
+$("backupBackBtn").onclick=()=>show(password?"app":"unlock");
+(function initSecureToggle(){
+  const box=$("secureToggle");let on=true;
+  try{if(window.AndroidBridge&&AndroidBridge.getSecureFlag)on=!!AndroidBridge.getSecureFlag();
+      else{const v=localStorage.getItem("offline-diary-secure");on=v===null?true:v==="1";}}catch(e){}
+  box.checked=on;
+  box.onchange=()=>{try{if(window.AndroidBridge&&AndroidBridge.setSecureFlag)AndroidBridge.setSecureFlag(box.checked);}catch(e){}
+    try{localStorage.setItem("offline-diary-secure",box.checked?"1":"0");}catch(e){}};
+})();
 $("dlgCancel").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?false:null);
 $("dlgOk").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?true:$("dlgInput").value);
 $("dlgOverlay").addEventListener("click",e=>{if(e.target===$("dlgOverlay"))$("dlgCancel").click();});
@@ -464,16 +542,16 @@ $("setupBtn").onclick=async()=>{
 };
 $("unlockBtn").onclick=async()=>{
   const pw=$("pw").value;
-  try{entries=await decryptData(pw,vaultObj);password=pw;$("pw").value="";show("app");render();updateExportStatus();}
+  try{entries=await decryptData(pw,vaultObj);password=pw;$("pw").value="";meta.contentHash=await contentHashOf(entries);show("app");render();updateExportStatus();}
   catch(e){$("unlockErr").textContent=t("pwWrong");}
 };
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlockBtn").click();});
 $("lockBtn").onclick=async()=>{
-  if(meta.dirty&&!(await dlgConfirm(t("dlgLockTitle"),t("lockConfirm"),t("dlgLockOk"))))return;
+  if(isDirty()&&!(await dlgConfirm(t("dlgLockTitle"),t("lockConfirm"),t("dlgLockOk"))))return;
   password=null;entries=[];show("unlock");
 };
 window.addEventListener("beforeunload",e=>{
-  if(password&&meta.dirty){e.preventDefault();e.returnValue=t("beforeUnload");}
+  if(password&&isDirty()){e.preventDefault();e.returnValue=t("beforeUnload");}
 });
 $("fab").onclick=()=>openEditor(null);
 $("search").oninput=render;
@@ -490,20 +568,34 @@ $("deleteBtn").onclick=async()=>{
   if(!(await dlgConfirm(t("dlgDeleteTitle"),t("deleteConfirm"),t("dlgDeleteOk"),true)))return;
   entries=entries.filter(x=>x.id!==editingId);await persist();show("app");render();
 };
+function backupFilename(){
+  const d=new Date(),pad=n=>String(n).padStart(2,"0");
+  return "offline-diary-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+".enc";
+}
+async function generateBackupText(){
+  const obj=await encryptData(password,entries); // format version:2 header preserved, old imports compatible
+  return JSON.stringify(obj,null,2);
+}
+let exportResolve=null;
+window.__exportResult=function(status){const r=exportResolve;exportResolve=null;if(r)r(status);};
 async function doExport(){
-  const obj=await encryptData(password,entries);
-  const text=JSON.stringify(obj,null,2);
+  const text=await generateBackupText();
   $("backupText").value=text;
-  if(window.AndroidBridge&&AndroidBridge.saveBackup){AndroidBridge.saveBackup(text);}
-  else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download="offline-diary-backup.json";a.click();}
-  meta.lastExportAt=Date.now();meta.dirty=false;await saveMeta();updateExportStatus();
-  $("backupMsg").textContent=t("exportDone");
+  if(window.AndroidBridge&&AndroidBridge.exportBackup){
+    const status=await new Promise(resolve=>{exportResolve=resolve;AndroidBridge.exportBackup(text,backupFilename());});
+    if(status==="ok"){await markBackedUp();$("backupMsg").textContent=t("exportDone");}
+    else $("backupMsg").textContent=t(status==="cancel"?"exportCancelled":"exportFailed");
+    return;
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/octet-stream"}));a.download=backupFilename();a.click();
+  await markBackedUp();$("backupMsg").textContent=t("exportDone");
 }
 $("exportBtn").onclick=doExport;
 $("copyBtn").onclick=async()=>{
-  if(!$("backupText").value)await doExport();
-  try{await navigator.clipboard.writeText($("backupText").value);$("backupMsg").textContent=t("copied");}
-  catch(e){$("backupText").select();document.execCommand("copy");$("backupMsg").textContent=t("copied");}
+  const text=await generateBackupText();$("backupText").value=text;
+  try{await navigator.clipboard.writeText(text);}
+  catch(e){$("backupText").select();document.execCommand("copy");}
+  await markBackedUp();$("backupMsg").textContent=t("copied");
 };
 async function importText(text){
   const obj=JSON.parse(text);
@@ -511,7 +603,7 @@ async function importText(text){
   if(pw===null)return;
   const imported=await decryptData(pw,obj);
   if(!(await dlgConfirm(t("dlgImportTitle"),t("importConfirm")(imported.length),t("dlgImportOk"),true)))return;
-  entries=imported;await persist();render();
+  entries=imported;await persist();await markBackedUp();render();
   $("backupMsg").textContent=t("importDone")(imported.length);
 }
 $("pasteImportBtn").onclick=async()=>{
@@ -531,7 +623,7 @@ $("changeBtn").onclick=async()=>{
   const chk=checkPassword($("newPw").value);
   if(!chk.ok){$("changeMsg").textContent=t(chk.error);return;}
   password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;updateChangeState();
-  await persist();$("changeMsg").textContent="";$("backupMsg").textContent=t("changeDone");
+  await persist();$("changeMsg").style.color="#9db9ff";$("changeMsg").textContent=t("changeDone");
 };
 (async()=>{
   try{vaultObj=await loadVault();}
