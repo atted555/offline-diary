@@ -24,55 +24,68 @@ label{font-size:14px;color:#c6ccd9}
 .remember{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;color:#ff6b61;margin:10px 0;cursor:pointer}
 .remember input{width:24px;height:24px;flex:none;margin:0;accent-color:#ff3b30}
 button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
+#dlgOverlay{position:fixed;inset:0;background:rgba(8,10,14,.72);display:flex;align-items:center;justify-content:center;padding:24px;z-index:100}
+#dlgOverlay.hidden{display:none}
+.dlg-card{background:#1e222c;border:1px solid #39415a;border-radius:18px;padding:22px;width:100%;max-width:420px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.dlg-card h3{margin:0 0 10px;font-size:19px;color:#e8eaf0}
+.dlg-msg{color:#c6ccd9;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:0 0 6px}
+.dlg-btns{display:flex;gap:10px;margin-top:18px}.dlg-btns button{flex:1;padding:13px}
+.dlg-ok{background:#e8eaf0;color:#14161c;font-weight:700}.dlg-danger{background:#3a4152;color:#fff;font-weight:700}
 </style></head><body>
-<header><div><h1>离线日记</h1><div class="sub">纯本地 · 不上云 · 无网络权限</div></div>
-<button id="lockBtn" class="ghost small hidden">锁定</button></header>
+<header><div><h1 data-i18n="appTitle">离线日记</h1><div class="sub" data-i18n="appSub">纯本地 · 不上云 · 无网络权限</div></div>
+<div class="row" style="flex:none"><button id="langBtn" class="ghost small">EN</button>
+<button id="lockBtn" class="ghost small hidden" data-i18n="lock">锁定</button></div></header>
 <main>
-<section id="setup" class="card hidden"><h2>设置密码</h2>
-<p class="sub">第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。</p>
-<input id="pw1" type="password" placeholder="设置密码（至少6位）" autocomplete="new-password">
-<input id="pw2" type="password" placeholder="再输入一次" autocomplete="new-password">
-<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
-<label class="remember"><input id="setupRemember" type="checkbox">我已记住密码</label>
-<div id="setupErr" class="err"></div><button id="setupBtn" style="width:100%" disabled>创建我的日记</button></section>
+<section id="setup" class="card hidden"><h2 data-i18n="setupTitle">设置密码</h2>
+<p class="sub" data-i18n="setupDesc">第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。</p>
+<input id="pw1" type="password" data-i18n-ph="pwSetPh" placeholder="设置密码（至少6位）" autocomplete="new-password">
+<input id="pw2" type="password" data-i18n-ph="pwAgainPh" placeholder="再输入一次" autocomplete="new-password">
+<div class="pw-warn" data-i18n="pwWarn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
+<label class="remember"><input id="setupRemember" type="checkbox"><span data-i18n="remembered">我已记住密码</span></label>
+<div id="setupErr" class="err"></div><button id="setupBtn" style="width:100%" disabled data-i18n="createDiary">创建我的日记</button></section>
 
-<section id="unlock" class="card hidden"><h2>解锁</h2>
-<input id="pw" type="password" placeholder="输入密码" autocomplete="current-password">
-<div id="unlockErr" class="err"></div><button id="unlockBtn" style="width:100%">解锁</button>
-<p class="sub">密码错误无法解密，这是加密本身的保护，没有后门。</p></section>
+<section id="unlock" class="card hidden"><h2 data-i18n="unlock">解锁</h2>
+<input id="pw" type="password" data-i18n-ph="pwPh" placeholder="输入密码" autocomplete="current-password">
+<div id="unlockErr" class="err"></div><button id="unlockBtn" style="width:100%" data-i18n="unlock">解锁</button>
+<p class="sub" data-i18n="unlockNote">密码错误无法解密，这是加密本身的保护，没有后门。</p></section>
 
 <section id="app" class="hidden">
-<div class="card"><h3 style="margin-top:0">备份（重要）</h3>
+<div class="card"><h3 style="margin-top:0" data-i18n="backupTitle">备份（重要）</h3>
 <div id="exportStatus" class="warn"></div>
-<button id="exportBtn" class="big">⬇ 导出加密备份</button>
-<p class="sub">清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。</p>
-<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。</div>
-<div class="row"><button id="importBtn" class="ghost">导入备份</button>
-<button id="copyBtn" class="ghost">复制备份文本</button></div>
+<button id="exportBtn" class="big" data-i18n="exportBtn">⬇ 导出加密备份</button>
+<p class="sub" data-i18n="exportDesc">清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。</p>
+<div class="pw-warn" data-i18n="pwWarnBackup">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。</div>
+<div class="row"><button id="importBtn" class="ghost" data-i18n="importBtn">导入备份</button>
+<button id="copyBtn" class="ghost" data-i18n="copyBtn">复制备份文本</button></div>
 <input id="fileInput" type="file" accept=".json,application/json,text/plain" class="hidden">
-<textarea id="backupText" placeholder="导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入" style="min-height:80px"></textarea>
-<button id="pasteImportBtn" class="ghost small" style="width:100%">从文本导入</button>
+<textarea id="backupText" data-i18n-ph="backupTextPh" placeholder="导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入" style="min-height:80px"></textarea>
+<button id="pasteImportBtn" class="ghost small" style="width:100%" data-i18n="pasteImportBtn">从文本导入</button>
 <div id="backupMsg" class="ok"></div></div>
-<input id="search" placeholder="搜索标题或内容">
+<input id="search" data-i18n-ph="searchPh" placeholder="搜索标题或内容">
 <div id="list"></div>
-<div class="card"><h3>修改密码</h3>
-<input id="oldPw" type="password" placeholder="旧密码">
-<input id="newPw" type="password" placeholder="新密码（至少6位）">
-<div class="pw-warn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
-<label class="remember"><input id="changeRemember" type="checkbox">我已记住密码</label>
-<div id="changeMsg" class="err"></div><button id="changeBtn" class="ghost" disabled>修改密码</button></div>
+<div class="card"><h3 data-i18n="changeTitle">修改密码</h3>
+<input id="oldPw" type="password" data-i18n-ph="oldPwPh" placeholder="旧密码">
+<input id="newPw" type="password" data-i18n-ph="newPwPh" placeholder="新密码（至少6位）">
+<div class="pw-warn" data-i18n="pwWarn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
+<label class="remember"><input id="changeRemember" type="checkbox"><span data-i18n="remembered">我已记住密码</span></label>
+<div id="changeMsg" class="err"></div><button id="changeBtn" class="ghost" disabled data-i18n="changeTitle">修改密码</button></div>
 </section>
 
 <section id="editor" class="card hidden"><h2 id="editorTitle">写日记</h2>
-<label>日期</label><input id="eDate" type="date">
-<label>标题</label><input id="eTitle" placeholder="标题">
-<label>心情（可选）</label><input id="eMood" placeholder="比如：开心 / 平静 / 有点累">
-<label>正文</label><textarea id="eBody" placeholder="今天发生了什么……"></textarea>
+<label data-i18n="dateLabel">日期</label><input id="eDate" type="date">
+<label data-i18n="titleLabel">标题</label><input id="eTitle" data-i18n-ph="titleLabel" placeholder="标题">
+<label data-i18n="moodLabel">心情（可选）</label><input id="eMood" data-i18n-ph="moodPh" placeholder="比如：开心 / 平静 / 有点累">
+<label data-i18n="bodyLabel">正文</label><textarea id="eBody" data-i18n-ph="bodyPh" placeholder="今天发生了什么……"></textarea>
 <div id="editorErr" class="err"></div>
-<div class="row"><button id="saveBtn">保存</button><button id="cancelBtn" class="ghost">取消</button></div>
-<button id="deleteBtn" class="danger hidden" style="width:100%;margin-top:10px">删除这一篇</button></section>
+<div class="row"><button id="saveBtn" data-i18n="save">保存</button><button id="cancelBtn" class="ghost" data-i18n="cancel">取消</button></div>
+<button id="deleteBtn" class="danger hidden" style="width:100%;margin-top:10px" data-i18n="deleteEntry">删除这一篇</button></section>
 </main>
 <button id="fab" class="hidden">＋</button>
+<div id="dlgOverlay" class="hidden" role="dialog" aria-modal="true"><div class="dlg-card">
+<h3 id="dlgTitle"></h3><p id="dlgMsg" class="dlg-msg"></p>
+<input id="dlgInput" type="password" class="hidden" autocomplete="current-password">
+<div class="dlg-btns"><button id="dlgCancel" class="ghost"></button><button id="dlgOk" class="dlg-ok"></button></div>
+</div></div>
 <script>
 "use strict";
 const LS_KEY="offline-diary-v1";
@@ -80,6 +93,119 @@ const ITERATIONS=210000;
 let password=null, entries=[], editingId=null, vaultObj=null;
 let meta={lastExportAt:0,dirty:false};
 const $=id=>document.getElementById(id);
+/* ---------- 中英双语 i18n (v1.3) ---------- */
+const I18N={
+zh:{appTitle:"离线日记",appSub:"纯本地 · 不上云 · 无网络权限",lock:"锁定",
+setupTitle:"设置密码",setupDesc:"第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。",
+pwSetPh:"设置密码（至少6位）",pwAgainPh:"再输入一次",
+pwWarn:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不开",
+pwWarnBackup:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。",
+remembered:"我已记住密码",createDiary:"创建我的日记",unlock:"解锁",pwPh:"输入密码",
+unlockNote:"密码错误无法解密，这是加密本身的保护，没有后门。",
+backupTitle:"备份（重要）",exportBtn:"⬇ 导出加密备份",
+exportDesc:"清应用数据或卸载会清零本地日记，请勤导出。备份文件是加密的，导入时需要原密码。",
+importBtn:"导入备份",copyBtn:"复制备份文本",
+backupTextPh:"导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入",
+pasteImportBtn:"从文本导入",searchPh:"搜索标题或内容",changeTitle:"修改密码",
+oldPwPh:"旧密码",newPwPh:"新密码（至少6位）",
+dateLabel:"日期",titleLabel:"标题",moodLabel:"心情（可选）",moodPh:"比如：开心 / 平静 / 有点累",
+bodyLabel:"正文",bodyPh:"今天发生了什么……",save:"保存",cancel:"取消",deleteEntry:"删除这一篇",
+writeDiary:"写日记",editDiary:"编辑日记",untitled:"无标题",
+emptyList:"还没有日记，点右下角 ＋ 写第一篇。",
+dirtyWarn:"⚠ 有未导出的修改，建议现在导出备份。",
+lastExport:function(d){return "上次导出："+d+"，暂无未导出修改。";},
+neverExported:"还没有导出过备份。",
+checkRemembered:"请先勾选「我已记住密码」。",
+pwTooShort:"密码至少6位。",pwMismatch:"两次输入不一致。",pwWrong:"密码错误，无法解密。",
+lockConfirm:"有未导出的修改。清应用数据或卸载会清零日记，建议先导出备份。\n\n确定直接锁定吗？（点取消可先去导出）",
+beforeUnload:"有未导出的修改，建议先导出备份。",
+needTitleOrBody:"标题和正文至少写一个。",deleteConfirm:"确定删除这一篇？删了找不回。",
+exportDone:"备份已生成（加密）。请妥善保存，导入需要原密码。",copied:"已复制备份文本。",
+importPwPrompt:"输入这份备份的原密码：",
+importConfirm:function(n){return "导入将覆盖当前全部日记（共 "+n+" 篇），确定？";},
+importDone:function(n){return "导入成功，共 "+n+" 篇。建议再导出一份新备份。";},
+importFail:"导入失败：文件不对或密码错误。",
+oldPwWrong:"旧密码不对。",newPwTooShort:"新密码至少6位。",
+changeDone:"密码已修改，旧备份仍需旧密码。请导出新备份。",
+dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
+en:{appTitle:"Offline Diary",appSub:"Purely local · No cloud · No internet permission",lock:"Lock",
+setupTitle:"Set Password",setupDesc:"First time here? Set a password. Your diary is encrypted with it and stored only on this phone. If you forget the password, your data cannot be recovered, so please remember it.",
+pwSetPh:"Set password (at least 6 characters)",pwAgainPh:"Enter it again",
+pwWarn:"⚠ Please remember your password: if you forget it, your diary cannot be recovered, and even the developer cannot unlock it.",
+pwWarnBackup:"⚠ Please remember your password: if you forget it, your diary cannot be recovered, and even the developer cannot unlock it. Backup files also need the original password to import.",
+remembered:"I have remembered my password",createDiary:"Create My Diary",unlock:"Unlock",pwPh:"Enter password",
+unlockNote:"A wrong password cannot decrypt your diary. This is the encryption itself protecting you; there is no backdoor.",
+backupTitle:"Backup (Important)",exportBtn:"⬇ Export Encrypted Backup",
+exportDesc:"Clearing app data or uninstalling will erase your local diary, so export often. Backup files are encrypted and need the original password to import.",
+importBtn:"Import Backup",copyBtn:"Copy Backup Text",
+backupTextPh:"Exported backup text will appear here. You can also paste backup text here to import it.",
+pasteImportBtn:"Import from Text",searchPh:"Search title or content",changeTitle:"Change Password",
+oldPwPh:"Old password",newPwPh:"New password (at least 6 characters)",
+dateLabel:"Date",titleLabel:"Title",moodLabel:"Mood (optional)",moodPh:"e.g. happy / calm / a bit tired",
+bodyLabel:"Body",bodyPh:"What happened today...",save:"Save",cancel:"Cancel",deleteEntry:"Delete This Entry",
+writeDiary:"Write Diary",editDiary:"Edit Diary",untitled:"Untitled",
+emptyList:"No entries yet. Tap + at the bottom right to write your first one.",
+dirtyWarn:"⚠ You have changes that have not been exported. Export a backup now.",
+lastExport:function(d){return "Last export: "+d+". No unexported changes.";},
+neverExported:"You have not exported a backup yet.",
+checkRemembered:'Please check "I have remembered my password" first.',
+pwTooShort:"Password must be at least 6 characters.",pwMismatch:"The two passwords do not match.",pwWrong:"Wrong password. Cannot decrypt.",
+lockConfirm:"You have changes that have not been exported. Clearing app data or uninstalling will erase your diary, so export a backup first.\n\nLock anyway? (Tap Cancel to export first.)",
+beforeUnload:"You have changes that have not been exported. Export a backup first.",
+needTitleOrBody:"Write at least a title or some body text.",deleteConfirm:"Delete this entry? It cannot be recovered.",
+exportDone:"Backup created (encrypted). Keep it safe; importing needs the original password.",copied:"Backup text copied.",
+importPwPrompt:"Enter the original password for this backup:",
+importConfirm:function(n){return "Importing will overwrite all current entries ("+n+" in the backup). Continue?";},
+importDone:function(n){return "Import successful: "+n+" entries. Export a fresh backup.";},
+importFail:"Import failed: wrong file or wrong password.",
+oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 6 characters.",
+changeDone:"Password changed. Old backups still need the old password. Export a new backup.",
+dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
+};
+let lang="zh";
+try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh")lang=savedLang;}catch(e){}
+function t(key){const v=I18N[lang][key];return v===undefined?key:v;}
+/* ---------- 自定义弹窗（v1.4，替代原生弹窗） ---------- */
+let dlgResolve=null;
+function showDialog(opts){
+  return new Promise(resolve=>{
+    dlgResolve=resolve;
+    $("dlgTitle").textContent=opts.title||t("appTitle");
+    $("dlgMsg").textContent=opts.message||"";
+    const inp=$("dlgInput");
+    inp.classList.toggle("hidden",!opts.input);
+    inp.value="";inp.placeholder=opts.placeholder||"";
+    const cancel=$("dlgCancel"),ok=$("dlgOk");
+    cancel.textContent=t("cancel");cancel.classList.toggle("hidden",!!opts.noCancel);
+    ok.textContent=opts.okText||t("dlgOk");
+    ok.className=opts.danger?"dlg-danger":"dlg-ok";
+    $("dlgOverlay").classList.remove("hidden");
+    setTimeout(()=>{(opts.input?inp:ok).focus();},50);
+  });
+}
+function closeDialog(value){
+  $("dlgOverlay").classList.add("hidden");
+  $("dlgInput").value="";
+  const r=dlgResolve;dlgResolve=null;if(r)r(value);
+}
+function dlgConfirm(title,message,okText,danger){return showDialog({title:title,message:message,okText:okText,danger:danger});}
+function applyLang(){
+  document.documentElement.lang=lang==="en"?"en":"zh-CN";
+  document.title=t("appTitle");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.getAttribute("data-i18n"));});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t(el.getAttribute("data-i18n-ph"));});
+  $("langBtn").textContent=lang==="en"?"中":"EN";
+  $("editorTitle").textContent=editingId?t("editDiary"):t("writeDiary");
+  updateExportStatus();
+  if(password)render();
+}
+async function setLang(next){
+  lang=next==="en"?"en":"zh";
+  try{localStorage.setItem("offline-diary-lang",lang);}catch(e){}
+  try{await idbSet("lang",lang);}catch(e){}
+  applyLang();
+}
+
 const enc=new TextEncoder(), dec=new TextDecoder();
 function b64(buf){let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
 function unb64(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
@@ -166,9 +292,9 @@ async function persist(markDirty){
 }
 function updateExportStatus(){
   const el=$("exportStatus");if(!el)return;
-  if(meta.dirty)el.textContent="⚠ 有未导出的修改，建议现在导出备份。";
-  else if(meta.lastExportAt)el.textContent="上次导出："+new Date(meta.lastExportAt).toLocaleString()+"，暂无未导出修改。";
-  else el.textContent="还没有导出过备份。";
+  if(meta.dirty)el.textContent=t("dirtyWarn");
+  else if(meta.lastExportAt)el.textContent=t("lastExport")(new Date(meta.lastExportAt).toLocaleString(lang==="en"?"en-US":"zh-CN"));
+  else el.textContent=t("neverExported");
 }
 function show(id){["setup","unlock","app","editor"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
   $("fab").classList.toggle("hidden",id!=="app");$("lockBtn").classList.toggle("hidden",id!=="app"&&id!=="editor");}
@@ -178,53 +304,58 @@ function render(){
   const list=entries.filter(e=>!q||(e.title+" "+e.body+" "+(e.mood||"")).toLowerCase().includes(q))
     .slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.createdAt-a.createdAt);
   $("list").innerHTML=list.length?list.map(e=>
-    '<div class="card entry" data-id="'+e.id+'"><h3>'+esc(e.title||"无标题")+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+esc((e.body||"").slice(0,160))+'</div></div>').join("")
-    :'<div class="card"><p class="sub">还没有日记，点右下角 ＋ 写第一篇。</p></div>';
+    '<div class="card entry" data-id="'+e.id+'"><h3>'+esc(e.title||t("untitled"))+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+esc((e.body||"").slice(0,160))+'</div></div>').join("")
+    :'<div class="card"><p class="sub">'+esc(t("emptyList"))+'</p></div>';
   document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openEditor(el.dataset.id));
 }
 function openEditor(id){
   editingId=id||null;
   const e=id?entries.find(x=>x.id===id):null;
-  $("editorTitle").textContent=e?"编辑日记":"写日记";
+  $("editorTitle").textContent=e?t("editDiary"):t("writeDiary");
   $("eDate").value=e?e.date:new Date().toISOString().slice(0,10);
   $("eTitle").value=e?e.title:"";$("eMood").value=e?(e.mood||""):"";$("eBody").value=e?e.body:"";
   $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";show("editor");
 }
+$("langBtn").onclick=()=>setLang(lang==="en"?"zh":"en");
+$("dlgCancel").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?false:null);
+$("dlgOk").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?true:$("dlgInput").value);
+$("dlgOverlay").addEventListener("click",e=>{if(e.target===$("dlgOverlay"))$("dlgCancel").click();});
+$("dlgInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("dlgOk").click();});
 $("setupRemember").onchange=()=>{$("setupBtn").disabled=!$("setupRemember").checked;};
 $("changeRemember").onchange=()=>{$("changeBtn").disabled=!$("changeRemember").checked;};
 $("setupBtn").onclick=async()=>{
-  if(!$("setupRemember").checked){$("setupErr").textContent="请先勾选「我已记住密码」。";return;}
+  if(!$("setupRemember").checked){$("setupErr").textContent=t("checkRemembered");return;}
   const a=$("pw1").value,b=$("pw2").value;
-  if(a.length<6){$("setupErr").textContent="密码至少6位。";return;}
-  if(a!==b){$("setupErr").textContent="两次输入不一致。";return;}
+  if(a.length<6){$("setupErr").textContent=t("pwTooShort");return;}
+  if(a!==b){$("setupErr").textContent=t("pwMismatch");return;}
   password=a;entries=[];await persist(false);show("app");render();updateExportStatus();
 };
 $("unlockBtn").onclick=async()=>{
   const pw=$("pw").value;
   try{entries=await decryptData(pw,vaultObj);password=pw;$("pw").value="";show("app");render();updateExportStatus();}
-  catch(e){$("unlockErr").textContent="密码错误，无法解密。";}
+  catch(e){$("unlockErr").textContent=t("pwWrong");}
 };
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlockBtn").click();});
-$("lockBtn").onclick=()=>{
-  if(meta.dirty&&!confirm("有未导出的修改。清应用数据或卸载会清零日记，建议先导出备份。\n\n确定直接锁定吗？（点取消可先去导出）"))return;
+$("lockBtn").onclick=async()=>{
+  if(meta.dirty&&!(await dlgConfirm(t("dlgLockTitle"),t("lockConfirm"),t("dlgLockOk"))))return;
   password=null;entries=[];show("unlock");
 };
 window.addEventListener("beforeunload",e=>{
-  if(password&&meta.dirty){e.preventDefault();e.returnValue="有未导出的修改，建议先导出备份。";}
+  if(password&&meta.dirty){e.preventDefault();e.returnValue=t("beforeUnload");}
 });
 $("fab").onclick=()=>openEditor(null);
 $("search").oninput=render;
 $("cancelBtn").onclick=()=>{show("app");render();};
 $("saveBtn").onclick=async()=>{
   const title=$("eTitle").value.trim(),body=$("eBody").value.trim();
-  if(!title&&!body){$("editorErr").textContent="标题和正文至少写一个。";return;}
+  if(!title&&!body){$("editorErr").textContent=t("needTitleOrBody");return;}
   const data={date:$("eDate").value||new Date().toISOString().slice(0,10),title:title,mood:$("eMood").value.trim(),body:body};
   if(editingId){Object.assign(entries.find(x=>x.id===editingId),data);}
   else entries.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),createdAt:Date.now()},data));
   await persist();show("app");render();
 };
 $("deleteBtn").onclick=async()=>{
-  if(!confirm("确定删除这一篇？删了找不回。"))return;
+  if(!(await dlgConfirm(t("dlgDeleteTitle"),t("deleteConfirm"),t("dlgDeleteOk"),true)))return;
   entries=entries.filter(x=>x.id!==editingId);await persist();show("app");render();
 };
 async function doExport(){
@@ -234,44 +365,46 @@ async function doExport(){
   if(window.AndroidBridge&&AndroidBridge.saveBackup){AndroidBridge.saveBackup(text);}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download="offline-diary-backup.json";a.click();}
   meta.lastExportAt=Date.now();meta.dirty=false;await saveMeta();updateExportStatus();
-  $("backupMsg").textContent="备份已生成（加密）。请妥善保存，导入需要原密码。";
+  $("backupMsg").textContent=t("exportDone");
 }
 $("exportBtn").onclick=doExport;
 $("copyBtn").onclick=async()=>{
   if(!$("backupText").value)await doExport();
-  try{await navigator.clipboard.writeText($("backupText").value);$("backupMsg").textContent="已复制备份文本。";}
-  catch(e){$("backupText").select();document.execCommand("copy");$("backupMsg").textContent="已复制备份文本。";}
+  try{await navigator.clipboard.writeText($("backupText").value);$("backupMsg").textContent=t("copied");}
+  catch(e){$("backupText").select();document.execCommand("copy");$("backupMsg").textContent=t("copied");}
 };
 async function importText(text){
   const obj=JSON.parse(text);
-  const pw=prompt("输入这份备份的原密码：");
+  const pw=await showDialog({title:t("dlgImportTitle"),message:t("importPwPrompt"),input:true,placeholder:t("pwPh"),okText:t("dlgImportOk")});
   if(pw===null)return;
   const imported=await decryptData(pw,obj);
-  if(!confirm("导入将覆盖当前全部日记（共 "+imported.length+" 篇），确定？"))return;
+  if(!(await dlgConfirm(t("dlgImportTitle"),t("importConfirm")(imported.length),t("dlgImportOk"),true)))return;
   entries=imported;await persist();render();
-  $("backupMsg").textContent="导入成功，共 "+imported.length+" 篇。建议再导出一份新备份。";
+  $("backupMsg").textContent=t("importDone")(imported.length);
 }
 $("pasteImportBtn").onclick=async()=>{
   try{await importText($("backupText").value.trim());}
-  catch(e){$("backupMsg").textContent="导入失败：文件不对或密码错误。";}
+  catch(e){$("backupMsg").textContent=t("importFail");}
 };
 $("importBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async()=>{
   const f=$("fileInput").files[0];if(!f)return;
   try{await importText(await f.text());}
-  catch(e){$("backupMsg").textContent="导入失败：文件不对或密码错误。";}
+  catch(e){$("backupMsg").textContent=t("importFail");}
   $("fileInput").value="";
 };
 $("changeBtn").onclick=async()=>{
-  if(!$("changeRemember").checked){$("changeMsg").textContent="请先勾选「我已记住密码」。";return;}
-  if($("oldPw").value!==password){$("changeMsg").textContent="旧密码不对。";return;}
-  if($("newPw").value.length<6){$("changeMsg").textContent="新密码至少6位。";return;}
+  if(!$("changeRemember").checked){$("changeMsg").textContent=t("checkRemembered");return;}
+  if($("oldPw").value!==password){$("changeMsg").textContent=t("oldPwWrong");return;}
+  if($("newPw").value.length<6){$("changeMsg").textContent=t("newPwTooShort");return;}
   password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;$("changeBtn").disabled=true;
-  await persist();$("changeMsg").textContent="";$("backupMsg").textContent="密码已修改，旧备份仍需旧密码。请导出新备份。";
+  await persist();$("changeMsg").textContent="";$("backupMsg").textContent=t("changeDone");
 };
 (async()=>{
   try{vaultObj=await loadVault();}
   catch(e){vaultObj=null;}
+  try{const saved=await idbGet("lang");if(saved==="en"||saved==="zh")lang=saved;}catch(e){}
+  applyLang();
   show(vaultObj?"unlock":"setup");
 })();
 </script></body></html>
