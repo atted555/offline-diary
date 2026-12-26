@@ -1,15 +1,11 @@
 package com.lan.offlinediary;
 
 import android.app.Activity;
-import android.content.ContentResolver;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.MediaStore;
 import android.view.WindowManager;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -18,6 +14,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
 
 import java.io.OutputStream;
@@ -56,10 +53,26 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(true);
+        // v1.7.2: only the bundled asset page; no file:// browsing, no external navigation.
+        // android_asset still loads with file access off. Content access stays on
+        // solely so the user-picked backup file (file chooser) can be read.
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportZoom(false);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            private boolean allowed(String url) {
+                return "file:///android_asset/index.html".equals(url);
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                return !allowed(req.getUrl().toString()); // block http/https/javascript/file/content/intent/...
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return !allowed(url);
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -193,12 +206,15 @@ public class MainActivity extends Activity {
         /** v1.7 main backup path: SAF ACTION_CREATE_DOCUMENT, user chooses folder/name. */
         @JavascriptInterface
         public void exportBackup(final String text, final String filename) {
+            if (text == null || text.length() > 12 * 1024 * 1024) { notifyExportResult("error"); return; }
+            final String safeName = (filename != null && filename.matches("[A-Za-z0-9._-]{1,80}\\.enc"))
+                ? filename : "offline-diary-backup.enc";
             runOnUiThread(new Runnable() { public void run() {
                 pendingExportText = text;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/octet-stream");
-                intent.putExtra(Intent.EXTRA_TITLE, filename);
+                intent.putExtra(Intent.EXTRA_TITLE, safeName);
                 try {
                     startActivityForResult(intent, REQ_EXPORT);
                 } catch (Exception e) {
@@ -208,26 +224,5 @@ public class MainActivity extends Activity {
             } });
         }
 
-        /** Legacy v1.6 path (Downloads via MediaStore); kept as fallback, no longer primary. */
-        @JavascriptInterface
-        public void saveBackup(final String text) {
-            runOnUiThread(new Runnable() { public void run() {
-                try {
-                    String name = "offline-diary-backup-" + System.currentTimeMillis() + ".json";
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        ContentResolver resolver = getContentResolver();
-                        ContentValues values = new ContentValues();
-                        values.put(MediaStore.Downloads.DISPLAY_NAME, name);
-                        values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                        Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                        if (uri == null) throw new Exception("insert failed");
-                        try (OutputStream out = resolver.openOutputStream(uri)) {
-                            out.write(text.getBytes(StandardCharsets.UTF_8));
-                        }
-                    }
-                } catch (Exception e) { }
-            } });
-        }
     }
 }

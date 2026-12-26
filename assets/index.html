@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-od172'; style-src 'unsafe-inline'; img-src 'none'; media-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>离线日记</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#14161c;color:#e8eaf0}
@@ -109,7 +110,7 @@ details.emergency{margin-top:14px}details.emergency summary{color:#9aa3b2;font-s
 <input id="dlgInput" type="password" class="hidden" autocomplete="current-password">
 <div class="dlg-btns"><button id="dlgCancel" class="ghost"></button><button id="dlgOk" class="dlg-ok"></button></div>
 </div></div>
-<script>
+<script nonce="od172">
 "use strict";
 const LS_KEY="offline-diary-v1";
 const ITERATIONS=600000; // v1.6 新加密 60万次；解密按文件头 kdf.iterations 读，兼容旧备份
@@ -355,7 +356,47 @@ async function setLang(next){
 
 const enc=new TextEncoder(), dec=new TextDecoder();
 function b64(buf){let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
-function unb64(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+function unb64(s){if(typeof s!=="string"||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw new Error("bad b64");const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+/* ---------- v1.7.2 导入信任边界：备份一律当不可信数据 ---------- */
+const MAX_BACKUP_CHARS=12*1024*1024,MAX_ENTRIES=10000,MAX_TITLE=500,MAX_MOOD=100,MAX_BODY=200000,MAX_TOTAL_CHARS=5000000;
+function isPlainObj(o){return !!o&&typeof o==="object"&&!Array.isArray(o);}
+function sanitizeEntries(list){
+  if(!Array.isArray(list)||list.length>MAX_ENTRIES)throw new Error("bad entries");
+  const seen=new Set();let total=0;
+  return list.map((e,i)=>{
+    if(!isPlainObj(e))throw new Error("bad entry");
+    const str=(v,max)=>{if(v===undefined)return "";if(typeof v!=="string"||v.length>max)throw new Error("bad field");total+=v.length;return v;};
+    const title=str(e.title,MAX_TITLE),mood=str(e.mood,MAX_MOOD),body=str(e.body,MAX_BODY);
+    let date=str(e.date,10);
+    if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("bad date");
+    if(total>MAX_TOTAL_CHARS)throw new Error("too large");
+    let createdAt=e.createdAt===undefined?0:e.createdAt;
+    if(typeof createdAt!=="number"||!isFinite(createdAt)||createdAt<0)throw new Error("bad createdAt");
+    // id 只接受安全字符集；恶意/重复 id 直接换新 id，内容保留，注入路径堵死
+    let id=(typeof e.id==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(e.id)&&!seen.has(e.id))?e.id
+      :"imp"+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,8);
+    seen.add(id);
+    return {id:id,date:date,title:title,mood:mood,body:body,createdAt:createdAt};
+  });
+}
+function validateBackupObject(obj){
+  if(!isPlainObj(obj))throw new Error("bad backup");
+  if(obj.app!==undefined&&obj.app!=="offline-diary")throw new Error("bad app");
+  if(obj.format!==undefined&&obj.format!=="offline-diary-backup")throw new Error("bad format");
+  if(obj.version!==undefined&&obj.version!==1&&obj.version!==2)throw new Error("bad version");
+  if(typeof obj.data!=="string"||!obj.data||obj.data.length>MAX_BACKUP_CHARS)throw new Error("bad data");
+  if(obj.kdf!==undefined){
+    if(!isPlainObj(obj.kdf)||obj.kdf.name!=="PBKDF2"||obj.kdf.hash!=="SHA-256")throw new Error("bad kdf");
+    const it=obj.kdf.iterations;
+    if(!Number.isInteger(it)||it<10000||it>2000000)throw new Error("bad iterations");
+  }
+  if(obj.cipher!==undefined&&(!isPlainObj(obj.cipher)||obj.cipher.name!=="AES-GCM"||(obj.cipher.length!==undefined&&obj.cipher.length!==256)))throw new Error("bad cipher");
+  const salt=(obj.kdf&&obj.kdf.salt)||obj.salt,iv=(obj.cipher&&obj.cipher.iv)||obj.iv;
+  const sb=unb64(salt),ib=unb64(iv);
+  if(sb.length<8||sb.length>64||ib.length<8||ib.length>16)throw new Error("bad salt/iv");
+  if(unb64(obj.data).length>MAX_BACKUP_CHARS)throw new Error("too large");
+  return obj;
+}
 
 /* ---------- IndexedDB 存储层（v1.1，替代 localStorage） ---------- */
 function idbOpen(){
@@ -424,6 +465,7 @@ async function encryptData(pw,list){
     salt:b64(salt),iv:b64(iv),data:b64(ct)};
 }
 async function decryptData(pw,obj){
+  validateBackupObject(obj);
   // 兼容 v1.0：无 kdf/cipher 头时按旧参数 PBKDF2-SHA256/150000 次读
   const iterations=(obj.kdf&&obj.kdf.iterations)||150000;
   const hash=(obj.kdf&&obj.kdf.hash)||"SHA-256";
@@ -432,8 +474,8 @@ async function decryptData(pw,obj){
   const key=await deriveKey(pw,unb64(salt),iterations,hash);
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(obj.data));
   const parsed=JSON.parse(dec.decode(pt));
-  if(parsed.magic!=="offline-diary"||!Array.isArray(parsed.entries))throw new Error("bad");
-  return parsed.entries;
+  if(!isPlainObj(parsed)||parsed.magic!=="offline-diary")throw new Error("bad");
+  return sanitizeEntries(parsed.entries); // AES-GCM 完整性失败上面已抛错，整份拒绝，不解析半截
 }
 async function contentHashOf(list){
   try{const d=await crypto.subtle.digest("SHA-256",enc.encode(JSON.stringify(list)));return b64(d);}catch(e){return "";}
@@ -516,10 +558,10 @@ function snippet(body,q){
 }
 function render(){
   const q=$("search").value.trim().toLowerCase();
-  const list=entries.filter(e=>!q||(e.title+" "+e.body+" "+(e.mood||"")).toLowerCase().includes(q))
+  const list=entries.filter(e=>!q||((e.title||"")+" "+(e.body||"")+" "+(e.mood||"")).toLowerCase().includes(q))
     .slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.createdAt-a.createdAt);
   $("list").innerHTML=list.length?list.map(e=>
-    '<div class="card entry" data-id="'+e.id+'"><h3>'+highlight(e.title||t("untitled"),q)+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+highlight(snippet(e.body,q),q)+'</div></div>').join("")
+    '<div class="card entry" data-id="'+esc(e.id)+'"><h3>'+highlight(e.title||t("untitled"),q)+'</h3><div class="meta">'+esc(e.date)+(e.mood?" · "+esc(e.mood):"")+'</div><div class="preview">'+highlight(snippet(e.body,q),q)+'</div></div>').join("")
     :'<div class="card"><p class="sub">'+esc(t("emptyList"))+'</p></div>';
   document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openEditor(el.dataset.id));
 }
@@ -532,6 +574,7 @@ function openEditor(id){
   $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";
   editorSnapshot=JSON.stringify([$("eDate").value,$("eTitle").value,$("eMood").value,$("eBody").value]);show("editor");
 }
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a");if(a)e.preventDefault();},true);
 $("langBtn").onclick=()=>setLang(lang==="zh"?"tw":lang==="tw"?"en":"zh");
 $("settingsBtn").onclick=()=>{if(currentView!=="settings"&&currentView!=="backup")viewBeforeSettings=currentView;show("settings");updateExportStatus();};
 $("settingsBackBtn").onclick=()=>show(password?"app":viewBeforeSettings==="editor"?"app":viewBeforeSettings);
@@ -620,7 +663,8 @@ $("copyBtn").onclick=async()=>{
   await markBackedUp();$("backupMsg").textContent=t("copied");
 };
 async function importText(text){
-  const obj=JSON.parse(text);
+  if(typeof text!=="string"||!text||text.length>MAX_BACKUP_CHARS)throw new Error("too large");
+  const obj=validateBackupObject(JSON.parse(text));
   const pw=await showDialog({title:t("dlgImportTitle"),message:t("importPwPrompt"),input:true,placeholder:t("pwPh"),okText:t("dlgImportOk")});
   if(pw===null)return;
   const imported=await decryptData(pw,obj);
@@ -635,7 +679,7 @@ $("pasteImportBtn").onclick=async()=>{
 $("importBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async()=>{
   const f=$("fileInput").files[0];if(!f)return;
-  try{await importText(await f.text());}
+  try{if(f.size>MAX_BACKUP_CHARS)throw new Error("too large");await importText(await f.text());}
   catch(e){$("backupMsg").textContent=t("importFail");}
   $("fileInput").value="";
 };
