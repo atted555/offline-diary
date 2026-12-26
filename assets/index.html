@@ -12,12 +12,12 @@ input,textarea,select{width:100%;background:#14161c;color:#e8eaf0;border:1px sol
 textarea{min-height:140px;resize:vertical}
 button{background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer}
 button.ghost{background:#2c3242}button.danger{background:#8c3038}button.small{padding:8px 12px;font-size:14px}
-button.big{width:100%;padding:16px;font-size:18px;font-weight:700;background:#2e9e5b}
+button.big{width:100%;padding:16px;font-size:18px;font-weight:700;background:#5b8cff}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
 .entry{cursor:pointer}.entry h3{margin:0 0 6px;font-size:17px}.meta{color:#9aa3b2;font-size:13px}
 .preview{color:#c6ccd9;margin-top:8px;white-space:pre-wrap;word-break:break-word}
 #fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border-radius:50%;font-size:30px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-.hidden{display:none}.err{color:#ff8a8a;min-height:20px}.ok{color:#8ae6a0}
+.hidden{display:none}.err{color:#ff8a8a;min-height:20px}.ok{color:#9db9ff}
 .warn{color:#ffd27d;font-size:14px;margin:8px 0}
 label{font-size:14px;color:#c6ccd9}
 .pw-warn{color:#ff3b30;font-weight:800;font-size:19px;line-height:1.5;background:rgba(255,59,48,.12);border:2px solid #ff3b30;border-radius:12px;padding:14px;margin:12px 0}
@@ -30,6 +30,10 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 .dlg-card h3{margin:0 0 10px;font-size:19px;color:#e8eaf0}
 .dlg-msg{color:#c6ccd9;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:0 0 6px}
 .dlg-btns{display:flex;gap:10px;margin-top:18px}.dlg-btns button{flex:1;padding:13px}
+.pw-meter{margin:2px 0 10px}.pw-bar{height:8px;background:#2c3242;border-radius:99px;overflow:hidden}
+.pw-fill{height:100%;width:0;border-radius:99px;background:#ff3b30;transition:width .2s,background .2s}
+.pw-hint{font-size:13px;color:#9aa3b2;margin-top:6px;line-height:1.5;min-height:20px}
+.pw-hint.bad{color:#ff8a8a}
 .dlg-ok{background:#e8eaf0;color:#14161c;font-weight:700}.dlg-danger{background:#3a4152;color:#fff;font-weight:700}
 </style></head><body>
 <header><div><h1 data-i18n="appTitle">离线日记</h1><div class="sub" data-i18n="appSub">纯本地 · 不上云 · 无网络权限</div></div>
@@ -38,7 +42,8 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 <main>
 <section id="setup" class="card hidden"><h2 data-i18n="setupTitle">设置密码</h2>
 <p class="sub" data-i18n="setupDesc">第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。</p>
-<input id="pw1" type="password" data-i18n-ph="pwSetPh" placeholder="设置密码（至少6位）" autocomplete="new-password">
+<input id="pw1" type="password" data-i18n-ph="pwSetPh" placeholder="设置密码（至少8位，含三类字符）" autocomplete="new-password">
+<div class="pw-meter"><div class="pw-bar"><div id="setupPwFill" class="pw-fill"></div></div><div id="setupPwHint" class="pw-hint"></div></div>
 <input id="pw2" type="password" data-i18n-ph="pwAgainPh" placeholder="再输入一次" autocomplete="new-password">
 <div class="pw-warn" data-i18n="pwWarn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
 <label class="remember"><input id="setupRemember" type="checkbox"><span data-i18n="remembered">我已记住密码</span></label>
@@ -65,7 +70,8 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 <div id="list"></div>
 <div class="card"><h3 data-i18n="changeTitle">修改密码</h3>
 <input id="oldPw" type="password" data-i18n-ph="oldPwPh" placeholder="旧密码">
-<input id="newPw" type="password" data-i18n-ph="newPwPh" placeholder="新密码（至少6位）">
+<input id="newPw" type="password" data-i18n-ph="newPwPh" placeholder="新密码（至少8位，含三类字符）">
+<div class="pw-meter"><div class="pw-bar"><div id="changePwFill" class="pw-fill"></div></div><div id="changePwHint" class="pw-hint"></div></div>
 <div class="pw-warn" data-i18n="pwWarn">⚠ 请记住密码：忘密码日记无法找回，开发者也解不开</div>
 <label class="remember"><input id="changeRemember" type="checkbox"><span data-i18n="remembered">我已记住密码</span></label>
 <div id="changeMsg" class="err"></div><button id="changeBtn" class="ghost" disabled data-i18n="changeTitle">修改密码</button></div>
@@ -97,7 +103,7 @@ const $=id=>document.getElementById(id);
 const I18N={
 zh:{appTitle:"离线日记",appSub:"纯本地 · 不上云 · 无网络权限",lock:"锁定",
 setupTitle:"设置密码",setupDesc:"第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。",
-pwSetPh:"设置密码（至少6位）",pwAgainPh:"再输入一次",
+pwSetPh:"设置密码（至少8位，含三类字符）",pwAgainPh:"再输入一次",
 pwWarn:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不开",
 pwWarnBackup:"⚠ 请记住密码：忘密码日记无法找回，开发者也解不开。备份文件同样需要原密码才能导入。",
 remembered:"我已记住密码",createDiary:"创建我的日记",unlock:"解锁",pwPh:"输入密码",
@@ -107,7 +113,7 @@ exportDesc:"清应用数据或卸载会清零本地日记，请勤导出。备�
 importBtn:"导入备份",copyBtn:"复制备份文本",
 backupTextPh:"导出的备份文本会显示在这里，也可以把备份文本粘贴到这里导入",
 pasteImportBtn:"从文本导入",searchPh:"搜索标题或内容",changeTitle:"修改密码",
-oldPwPh:"旧密码",newPwPh:"新密码（至少6位）",
+oldPwPh:"旧密码",newPwPh:"新密码（至少8位，含三类字符）",
 dateLabel:"日期",titleLabel:"标题",moodLabel:"心情（可选）",moodPh:"比如：开心 / 平静 / 有点累",
 bodyLabel:"正文",bodyPh:"今天发生了什么……",save:"保存",cancel:"取消",deleteEntry:"删除这一篇",
 writeDiary:"写日记",editDiary:"编辑日记",untitled:"无标题",
@@ -116,7 +122,10 @@ dirtyWarn:"⚠ 有未导出的修改，建议现在导出备份。",
 lastExport:function(d){return "上次导出："+d+"，暂无未导出修改。";},
 neverExported:"还没有导出过备份。",
 checkRemembered:"请先勾选「我已记住密码」。",
-pwTooShort:"密码至少6位。",pwMismatch:"两次输入不一致。",pwWrong:"密码错误，无法解密。",
+pwTooShort:"密码至少8位。",pwNeedClasses:"需含大写字母、小写字母、数字、符号中至少三类。",pwWeakCommon:"这是常见弱口令，换一个更独特的。",
+pwHintEmpty:"至少8位，含大写/小写/数字/符号中至少三类，越长越好。本地离线检查，不联网。",
+pwStrength:["太弱","较弱","一般","较强","很强"],
+pwStrengthText:function(label,bits){return "强度："+label+"（约 "+bits+" bit 熵）";},pwMismatch:"两次输入不一致。",pwWrong:"密码错误，无法解密。",
 lockConfirm:"有未导出的修改。清应用数据或卸载会清零日记，建议先导出备份。\n\n确定直接锁定吗？（点取消可先去导出）",
 beforeUnload:"有未导出的修改，建议先导出备份。",
 needTitleOrBody:"标题和正文至少写一个。",deleteConfirm:"确定删除这一篇？删了找不回。",
@@ -125,12 +134,12 @@ importPwPrompt:"输入这份备份的原密码：",
 importConfirm:function(n){return "导入将覆盖当前全部日记（共 "+n+" 篇），确定？";},
 importDone:function(n){return "导入成功，共 "+n+" 篇。建议再导出一份新备份。";},
 importFail:"导入失败：文件不对或密码错误。",
-oldPwWrong:"旧密码不对。",newPwTooShort:"新密码至少6位。",
+oldPwWrong:"旧密码不对。",newPwTooShort:"新密码至少8位。",
 changeDone:"密码已修改，旧备份仍需旧密码。请导出新备份。",
 dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
 en:{appTitle:"Offline Diary",appSub:"Purely local · No cloud · No internet permission",lock:"Lock",
 setupTitle:"Set Password",setupDesc:"First time here? Set a password. Your diary is encrypted with it and stored only on this phone. If you forget the password, your data cannot be recovered, so please remember it.",
-pwSetPh:"Set password (at least 6 characters)",pwAgainPh:"Enter it again",
+pwSetPh:"Set password (8+ chars, 3 character types)",pwAgainPh:"Enter it again",
 pwWarn:"⚠ Please remember your password: if you forget it, your diary cannot be recovered, and even the developer cannot unlock it.",
 pwWarnBackup:"⚠ Please remember your password: if you forget it, your diary cannot be recovered, and even the developer cannot unlock it. Backup files also need the original password to import.",
 remembered:"I have remembered my password",createDiary:"Create My Diary",unlock:"Unlock",pwPh:"Enter password",
@@ -140,7 +149,7 @@ exportDesc:"Clearing app data or uninstalling will erase your local diary, so ex
 importBtn:"Import Backup",copyBtn:"Copy Backup Text",
 backupTextPh:"Exported backup text will appear here. You can also paste backup text here to import it.",
 pasteImportBtn:"Import from Text",searchPh:"Search title or content",changeTitle:"Change Password",
-oldPwPh:"Old password",newPwPh:"New password (at least 6 characters)",
+oldPwPh:"Old password",newPwPh:"New password (8+ chars, 3 character types)",
 dateLabel:"Date",titleLabel:"Title",moodLabel:"Mood (optional)",moodPh:"e.g. happy / calm / a bit tired",
 bodyLabel:"Body",bodyPh:"What happened today...",save:"Save",cancel:"Cancel",deleteEntry:"Delete This Entry",
 writeDiary:"Write Diary",editDiary:"Edit Diary",untitled:"Untitled",
@@ -149,7 +158,10 @@ dirtyWarn:"⚠ You have changes that have not been exported. Export a backup now
 lastExport:function(d){return "Last export: "+d+". No unexported changes.";},
 neverExported:"You have not exported a backup yet.",
 checkRemembered:'Please check "I have remembered my password" first.',
-pwTooShort:"Password must be at least 6 characters.",pwMismatch:"The two passwords do not match.",pwWrong:"Wrong password. Cannot decrypt.",
+pwTooShort:"Password must be at least 8 characters.",pwNeedClasses:"Use at least 3 of: uppercase, lowercase, digits, symbols.",pwWeakCommon:"This is a common weak password. Pick something more unique.",
+pwHintEmpty:"8+ characters, at least 3 of uppercase/lowercase/digits/symbols. Longer is better. Checked offline on this device.",
+pwStrength:["Very weak","Weak","Fair","Strong","Very strong"],
+pwStrengthText:function(label,bits){return "Strength: "+label+" (~"+bits+" bits of entropy)";},pwMismatch:"The two passwords do not match.",pwWrong:"Wrong password. Cannot decrypt.",
 lockConfirm:"You have changes that have not been exported. Clearing app data or uninstalling will erase your diary, so export a backup first.\n\nLock anyway? (Tap Cancel to export first.)",
 beforeUnload:"You have changes that have not been exported. Export a backup first.",
 needTitleOrBody:"Write at least a title or some body text.",deleteConfirm:"Delete this entry? It cannot be recovered.",
@@ -158,13 +170,92 @@ importPwPrompt:"Enter the original password for this backup:",
 importConfirm:function(n){return "Importing will overwrite all current entries ("+n+" in the backup). Continue?";},
 importDone:function(n){return "Import successful: "+n+" entries. Export a fresh backup.";},
 importFail:"Import failed: wrong file or wrong password.",
-oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 6 characters.",
+oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 8 characters.",
 changeDone:"Password changed. Old backups still need the old password. Export a new backup.",
 dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
 };
 let lang="zh";
 try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh")lang=savedLang;}catch(e){}
 function t(key){const v=I18N[lang][key];return v===undefined?key:v;}
+
+/* ---------- 密码强度（v1.5，纯离线：内置弱口令黑名单 + 熵估算，不联网） ---------- */
+const WEAK_PASSWORDS=new Set(("123456 123456789 12345678 12345 1234567 1234567890 111111 123123 654321 123321 666666 888888 000000 112233 121212 123qwe qwe123 qweasd 1q2w3e 1q2w3e4r qwerty qwerty123 abc123 abcd1234 a123456 aa123456 abc123456 password password1 passw0rd p@ssw0rd letmein admin admin123 root iloveyou monkey dragon football baseball superman batman trustno1 sunshine master shadow ashley michael jennifer jordan hunter charlie thomas jessica pepper daniel soccer hockey killer george crazy pepper123 welcome login princess solo starwars freedom whatever qazwsx zxcvbn zxcvbnm asdfgh asdf1234 1234qwer qwer1234 5201314 1314520 woaini woshinibaba 123456a a123456789 147258 159357 753951 123654 987654321 11111111 222222 333333 444444 555555 777777 999999 123000 520520 521521 7758258 100200 11223344 aaaaaa aaaaaaaa abcdef abcdefg iloveyou1 sunshine1 football1 baseball1 dragon123 monkey123 shadow123 superman1 qwertyuiop asdfghjkl zxcvbnm123 1qaz2wsx qaz123 wsx123 123qweasd qweasdzxc p@ssword pass123 test123 demo123 guest user123 changeme default secret123 hello123 world123 china123 beijing shanghai guangzhou shenzhen wang123 li123456 zhang123 liu12345 chen1234 yang1234 huang123 zhou1234 wu123456 xu123456 sun12345 hu123456 zhu12345 guo12345 he123456 luo12345 liang123 song1234 zheng123 xie12345 han12345 tang1234 feng1234 yu123456 dong1234 xiao1234 cheng123 cao12345 yuan1234 deng1234 xu12345 fu123456 shen1234 zeng1234 peng1234 lu123456 su123456 jiang123 cai12345 jia12345 ding1234 wei12345 xue12345 ye123456 yan12345 yu12345 pan12345 du123456 dai12345 xia12345 zhong123 wang1234 li12345 zhang1234").split(" "));
+function pwClasses(pw){
+  let n=0;
+  if(/[a-z]/.test(pw))n++;
+  if(/[A-Z]/.test(pw))n++;
+  if(/[0-9]/.test(pw))n++;
+  if(/[^A-Za-z0-9]/.test(pw))n++;
+  return n;
+}
+function isWeakCommon(pw){
+  const lower=pw.toLowerCase();
+  if(WEAK_PASSWORDS.has(lower))return true;
+  // 去掉尾部数字/符号后命中黑名单，如 Password123! / qwerty2024
+  const core=lower.replace(/[^a-z]+$/,"").replace(/^[0-9]+/,"");
+  if(core.length>=4&&WEAK_PASSWORDS.has(core))return true;
+  if(/^(.)\1+$/.test(pw))return true;               // 全是同一字符
+  if(/^(..+)\1+$/.test(lower))return true;           // 简单重复，如 abcabcabc
+  return false;
+}
+function pwEntropyBits(pw){
+  if(!pw)return 0;
+  let pool=0;
+  if(/[a-z]/.test(pw))pool+=26;
+  if(/[A-Z]/.test(pw))pool+=26;
+  if(/[0-9]/.test(pw))pool+=10;
+  if(/[^A-Za-z0-9\s]/.test(pw))pool+=33;
+  if(/\s/.test(pw))pool+=1;
+  if(/[^\x00-\x7F]/.test(pw))pool+=50;
+  let bits=pw.length*Math.log2(Math.max(pool,2));
+  const lower=pw.toLowerCase();
+  // zxcvbn 式扣分：顺序串 / 键盘串 / 重复字符 / 常见词
+  const seqs=["0123456789","abcdefghijklmnopqrstuvwxyz","qwertyuiop","asdfghjkl","zxcvbnm","9876543210","zyxwvutsrqponmlk"];
+  for(const seq of seqs){
+    for(let i=0;i+4<=seq.length;i++){
+      if(lower.includes(seq.slice(i,i+4)))bits-=8;
+    }
+  }
+  const repeats=pw.match(/(.)\1+/g)||[];
+  for(const r of repeats)bits-=(r.length-1)*4;
+  if(/(19|20)\d{2}/.test(pw))bits-=6;               // 年份
+  const uniq=new Set(pw).size;if(uniq<=pw.length/2)bits-=(pw.length-uniq)*3; // 字符种类太少/重复拼凑
+  if(isWeakCommon(pw))bits=Math.min(bits,10);
+  return Math.max(0,Math.round(bits));
+}
+function checkPassword(pw){
+  const bits=pwEntropyBits(pw), classes=pwClasses(pw);
+  let error=null;
+  if(pw.length<8)error="pwTooShort";
+  else if(isWeakCommon(pw))error="pwWeakCommon";
+  else if(classes<3)error="pwNeedClasses";
+  let score=bits<28?0:bits<36?1:bits<50?2:bits<70?3:4;
+  if(error)score=Math.min(score,error==="pwWeakCommon"?0:1);
+  return {ok:!error,error:error,bits:bits,classes:classes,score:score};
+}
+const PW_BAR_COLORS=["#ff3b30","#ff7a45","#ffd27d","#5b8cff","#9db9ff"];
+function renderPwMeter(pw,fillId,hintId){
+  const fill=$(fillId),hint=$(hintId);
+  if(!fill||!hint)return checkPassword(pw||"");
+  if(!pw){fill.style.width="0";hint.textContent=t("pwHintEmpty");hint.classList.remove("bad");return checkPassword("");}
+  const r=checkPassword(pw);
+  fill.style.width=((r.score+1)*20)+"%";
+  fill.style.background=PW_BAR_COLORS[r.score];
+  const label=t("pwStrength")[r.score];
+  hint.textContent=t("pwStrengthText")(label,r.bits)+(r.error?" "+t(r.error):"");
+  hint.classList.toggle("bad",!!r.error);
+  return r;
+}
+function updateSetupState(){
+  const r=renderPwMeter($("pw1").value,"setupPwFill","setupPwHint");
+  $("setupBtn").disabled=!($("setupRemember").checked&&r.ok&&$("pw1").value===$("pw2").value);
+  return r;
+}
+function updateChangeState(){
+  const r=renderPwMeter($("newPw").value,"changePwFill","changePwHint");
+  $("changeBtn").disabled=!($("changeRemember").checked&&r.ok);
+  return r;
+}
 /* ---------- 自定义弹窗（v1.4，替代原生弹窗） ---------- */
 let dlgResolve=null;
 function showDialog(opts){
@@ -196,6 +287,7 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t(el.getAttribute("data-i18n-ph"));});
   $("langBtn").textContent=lang==="en"?"中":"EN";
   $("editorTitle").textContent=editingId?t("editDiary"):t("writeDiary");
+  if(typeof updateSetupState==="function"){updateSetupState();updateChangeState();}
   updateExportStatus();
   if(password)render();
 }
@@ -321,12 +413,15 @@ $("dlgCancel").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden"
 $("dlgOk").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?true:$("dlgInput").value);
 $("dlgOverlay").addEventListener("click",e=>{if(e.target===$("dlgOverlay"))$("dlgCancel").click();});
 $("dlgInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("dlgOk").click();});
-$("setupRemember").onchange=()=>{$("setupBtn").disabled=!$("setupRemember").checked;};
-$("changeRemember").onchange=()=>{$("changeBtn").disabled=!$("changeRemember").checked;};
+$("setupRemember").onchange=updateSetupState;
+$("changeRemember").onchange=updateChangeState;
+$("pw1").oninput=updateSetupState;$("pw2").oninput=updateSetupState;
+$("newPw").oninput=updateChangeState;
 $("setupBtn").onclick=async()=>{
   if(!$("setupRemember").checked){$("setupErr").textContent=t("checkRemembered");return;}
   const a=$("pw1").value,b=$("pw2").value;
-  if(a.length<6){$("setupErr").textContent=t("pwTooShort");return;}
+  const chk=checkPassword(a);
+  if(!chk.ok){$("setupErr").textContent=t(chk.error);return;}
   if(a!==b){$("setupErr").textContent=t("pwMismatch");return;}
   password=a;entries=[];await persist(false);show("app");render();updateExportStatus();
 };
@@ -396,8 +491,9 @@ $("fileInput").onchange=async()=>{
 $("changeBtn").onclick=async()=>{
   if(!$("changeRemember").checked){$("changeMsg").textContent=t("checkRemembered");return;}
   if($("oldPw").value!==password){$("changeMsg").textContent=t("oldPwWrong");return;}
-  if($("newPw").value.length<6){$("changeMsg").textContent=t("newPwTooShort");return;}
-  password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;$("changeBtn").disabled=true;
+  const chk=checkPassword($("newPw").value);
+  if(!chk.ok){$("changeMsg").textContent=t(chk.error);return;}
+  password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;updateChangeState();
   await persist();$("changeMsg").textContent="";$("backupMsg").textContent=t("changeDone");
 };
 (async()=>{
