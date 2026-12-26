@@ -95,11 +95,11 @@ button:disabled{background:#3a4152;color:#8b93a5;cursor:not-allowed}
 <script>
 "use strict";
 const LS_KEY="offline-diary-v1";
-const ITERATIONS=210000;
+const ITERATIONS=600000; // v1.6 新加密 60万次；解密按文件头 kdf.iterations 读，兼容旧备份
 let password=null, entries=[], editingId=null, vaultObj=null;
 let meta={lastExportAt:0,dirty:false};
 const $=id=>document.getElementById(id);
-/* ---------- 中英双语 i18n (v1.3) ---------- */
+/* ---------- 简/繁/英三语 i18n (v1.6) ---------- */
 const I18N={
 zh:{appTitle:"离线日记",appSub:"纯本地 · 不上云 · 无网络权限",lock:"锁定",
 setupTitle:"设置密码",setupDesc:"第一次使用，请设置一个密码。日记会用这个密码加密，只存在这台手机里。忘记密码将无法恢复数据，请务必记住。",
@@ -173,9 +173,46 @@ importFail:"Import failed: wrong file or wrong password.",
 oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 8 characters.",
 changeDone:"Password changed. Old backups still need the old password. Export a new backup.",
 dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
+,
+tw:{appTitle:"離線日記",appSub:"純本機 · 不上雲端 · 無網路權限",lock:"鎖定",
+setupTitle:"設定密碼",setupDesc:"第一次使用，請設定一個密碼。日記會用這個密碼加密，只存在這台手機裡。忘記密碼將無法復原資料，請務必記住。",
+pwSetPh:"設定密碼（至少8位，含三類字元）",pwAgainPh:"再輸入一次",
+pwWarn:"⚠ 請記住密碼：忘記密碼日記無法找回，開發者也解不開",
+pwWarnBackup:"⚠ 請記住密碼：忘記密碼日記無法找回，開發者也解不開。備份檔案同樣需要原密碼才能匯入。",
+remembered:"我已記住密碼",createDiary:"建立我的日記",unlock:"解鎖",pwPh:"輸入密碼",
+unlockNote:"密碼錯誤無法解密，這是加密本身的保護，沒有後門。",
+backupTitle:"備份（重要）",exportBtn:"⬇ 匯出加密備份",
+exportDesc:"清除應用程式資料或解除安裝會清空本機日記，請勤匯出。備份檔案是加密的，匯入時需要原密碼。",
+importBtn:"匯入備份",copyBtn:"複製備份文字",
+backupTextPh:"匯出的備份文字會顯示在這裡，也可以把備份文字貼上到這裡匯入",
+pasteImportBtn:"從文字匯入",searchPh:"搜尋標題或內容",changeTitle:"變更密碼",
+oldPwPh:"舊密碼",newPwPh:"新密碼（至少8位，含三類字元）",
+dateLabel:"日期",titleLabel:"標題",moodLabel:"心情（可選）",moodPh:"例如：開心 / 平靜 / 有點累",
+bodyLabel:"內文",bodyPh:"今天發生了什麼……",save:"儲存",cancel:"取消",deleteEntry:"刪除這一篇",
+writeDiary:"寫日記",editDiary:"編輯日記",untitled:"無標題",
+emptyList:"還沒有日記，點右下角 ＋ 寫第一篇。",
+dirtyWarn:"⚠ 有未匯出的修改，建議現在匯出備份。",
+lastExport:function(d){return "上次匯出："+d+"，暫無未匯出修改。";},
+neverExported:"還沒有匯出過備份。",
+checkRemembered:"請先勾選「我已記住密碼」。",
+pwTooShort:"密碼至少8位。",pwNeedClasses:"需含大寫字母、小寫字母、數字、符號中至少三類。",pwWeakCommon:"這是常見弱密碼，換一個更獨特的。",
+pwHintEmpty:"至少8位，含大寫/小寫/數字/符號中至少三類，越長越好。本機離線檢查，不連網。",
+pwStrength:["太弱","較弱","一般","較強","很強"],
+pwStrengthText:function(label,bits){return "強度："+label+"（約 "+bits+" bit 熵）";},pwMismatch:"兩次輸入不一致。",pwWrong:"密碼錯誤，無法解密。",
+lockConfirm:"有未匯出的修改。清除應用程式資料或解除安裝會清空日記，建議先匯出備份。\n\n確定直接鎖定嗎？（點取消可先去匯出）",
+beforeUnload:"有未匯出的修改，建議先匯出備份。",
+needTitleOrBody:"標題和內文至少寫一個。",deleteConfirm:"確定刪除這一篇？刪了找不回。",
+exportDone:"備份已產生（加密）。請妥善保存，匯入需要原密碼。",copied:"已複製備份文字。",
+importPwPrompt:"輸入這份備份的原密碼：",
+importConfirm:function(n){return "匯入將覆蓋目前全部日記（共 "+n+" 篇），確定？";},
+importDone:function(n){return "匯入成功，共 "+n+" 篇。建議再匯出一份新備份。";},
+importFail:"匯入失敗：檔案不對或密碼錯誤。",
+oldPwWrong:"舊密碼不對。",newPwTooShort:"新密碼至少8位。",
+changeDone:"密碼已變更，舊備份仍需舊密碼。請匯出新備份。",
+dlgOk:"確定",dlgLockTitle:"鎖定日記",dlgLockOk:"直接鎖定",dlgDeleteTitle:"刪除日記",dlgDeleteOk:"刪除",dlgImportTitle:"匯入備份",dlgImportOk:"確定匯入"}
 };
 let lang="zh";
-try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh")lang=savedLang;}catch(e){}
+try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh"||savedLang==="tw")lang=savedLang;}catch(e){}
 function t(key){const v=I18N[lang][key];return v===undefined?key:v;}
 
 /* ---------- 密码强度（v1.5，纯离线：内置弱口令黑名单 + 熵估算，不联网） ---------- */
@@ -281,18 +318,18 @@ function closeDialog(value){
 }
 function dlgConfirm(title,message,okText,danger){return showDialog({title:title,message:message,okText:okText,danger:danger});}
 function applyLang(){
-  document.documentElement.lang=lang==="en"?"en":"zh-CN";
+  document.documentElement.lang=lang==="en"?"en":lang==="tw"?"zh-Hant":"zh-CN";
   document.title=t("appTitle");
   document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.getAttribute("data-i18n"));});
   document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t(el.getAttribute("data-i18n-ph"));});
-  $("langBtn").textContent=lang==="en"?"中":"EN";
+  $("langBtn").textContent=lang==="zh"?"繁":lang==="tw"?"EN":"简";
   $("editorTitle").textContent=editingId?t("editDiary"):t("writeDiary");
   if(typeof updateSetupState==="function"){updateSetupState();updateChangeState();}
   updateExportStatus();
   if(password)render();
 }
 async function setLang(next){
-  lang=next==="en"?"en":"zh";
+  lang=(next==="en"||next==="tw")?next:"zh";
   try{localStorage.setItem("offline-diary-lang",lang);}catch(e){}
   try{await idbSet("lang",lang);}catch(e){}
   applyLang();
@@ -385,7 +422,7 @@ async function persist(markDirty){
 function updateExportStatus(){
   const el=$("exportStatus");if(!el)return;
   if(meta.dirty)el.textContent=t("dirtyWarn");
-  else if(meta.lastExportAt)el.textContent=t("lastExport")(new Date(meta.lastExportAt).toLocaleString(lang==="en"?"en-US":"zh-CN"));
+  else if(meta.lastExportAt)el.textContent=t("lastExport")(new Date(meta.lastExportAt).toLocaleString(lang==="en"?"en-US":lang==="tw"?"zh-TW":"zh-CN"));
   else el.textContent=t("neverExported");
 }
 function show(id){["setup","unlock","app","editor"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -408,7 +445,7 @@ function openEditor(id){
   $("eTitle").value=e?e.title:"";$("eMood").value=e?(e.mood||""):"";$("eBody").value=e?e.body:"";
   $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";show("editor");
 }
-$("langBtn").onclick=()=>setLang(lang==="en"?"zh":"en");
+$("langBtn").onclick=()=>setLang(lang==="zh"?"tw":lang==="tw"?"en":"zh");
 $("dlgCancel").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?false:null);
 $("dlgOk").onclick=()=>closeDialog($("dlgInput").classList.contains("hidden")?true:$("dlgInput").value);
 $("dlgOverlay").addEventListener("click",e=>{if(e.target===$("dlgOverlay"))$("dlgCancel").click();});
@@ -499,7 +536,7 @@ $("changeBtn").onclick=async()=>{
 (async()=>{
   try{vaultObj=await loadVault();}
   catch(e){vaultObj=null;}
-  try{const saved=await idbGet("lang");if(saved==="en"||saved==="zh")lang=saved;}catch(e){}
+  try{const saved=await idbGet("lang");if(saved==="en"||saved==="zh"||saved==="tw")lang=saved;}catch(e){}
   applyLang();
   show(vaultObj?"unlock":"setup");
 })();
