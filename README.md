@@ -26,3 +26,19 @@
 ## 协议
 
 本项目采用 MITNC-1.1（MIT + No Capture License）协议，署名岚，详见 `LICENSE` 文件。
+
+---
+
+# Offline Diary (English)
+
+A purely local, private diary app for Android. Author: 岚 (Lan).
+
+- **No internet permission**: the APK deliberately does not request the `INTERNET` permission, so it cannot go online at the system level. Verify it yourself in App info → Permissions.
+- **Local only**: entries live only in this phone's app storage. No server, no account, no sign-up.
+- **Encrypted**: set your own password on first launch. Entries are encrypted with AES-GCM; the key is derived from your password via PBKDF2 (210,000 iterations, random salt and IV per save). Wrong password cannot decrypt. No backdoor, no recovery.
+- **Features**: write (date, title, mood, body), list, search, edit, delete, lock, change password.
+- **Backup**: export an encrypted backup file (to Downloads) or copy backup text; import by file or paste with the original password. Export before switching phones.
+- **Install**: Android 8.0+. Personal-developer APK, not on app stores; "unknown developer" prompts are normal for sideloading.
+- **Warning**: forgotten password = data permanently lost. Clearing app data or uninstalling deletes local entries; export a backup first.
+
+Licensed under MITNC-1.1, see `LICENSE`.
