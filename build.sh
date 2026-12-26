@@ -22,5 +22,5 @@ if [ ! -f build/debug.keystore ]; then
   keytool -genkeypair -keystore build/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Offline Diary Debug,O=Lan,C=CN"
 fi
 mkdir -p $HOME/workspace/your_files
-$BT/apksigner sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android --out $HOME/workspace/your_files/offline-diary-v12.apk build/aligned.apk
+$BT/apksigner sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android --out $HOME/workspace/your_files/offline-diary-v14.apk build/aligned.apk
 echo BUILD_OK
