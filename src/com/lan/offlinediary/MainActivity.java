@@ -11,6 +11,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +31,8 @@ public class MainActivity extends Activity {
     private String pendingExportText;
     private static final String PREFS = "settings";
     private static final String KEY_SECURE = "flagSecure";
+    private Object backCallback; // OnBackInvokedCallback on API 33+, kept as Object for older runtimes
+    private boolean internalBackEnabled;
 
     private boolean secureEnabled() {
         // v1.7: default ON (privacy positioning), user can toggle off in settings.
@@ -118,13 +122,60 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Fullscreen-gesture / button back: ask the page first. Internal views
+    // (editor/settings/backup/dialog) consume it and return to the list;
+    // only the list / setup / unlock screens let the app exit.
+    private void handleBack() {
+        if (webView == null) { finish(); return; }
+        webView.evaluateJavascript(
+            "(function(){return !!(window.__handleBack&&window.__handleBack());})()",
+            new ValueCallback<String>() {
+                @Override public void onReceiveValue(String value) {
+                    if (!"true".equals(value)) finish();
+                }
+            });
+    }
+
+    // Predictive back (API 33+): register only while an internal view is
+    // showing, so at the list the system keeps its exit animation.
+    private void updateBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (internalBackEnabled && backCallback == null) {
+            OnBackInvokedCallback cb = new OnBackInvokedCallback() {
+                @Override public void onBackInvoked() { handleBack(); }
+            };
+            backCallback = cb;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        } else if (!internalBackEnabled && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                (OnBackInvokedCallback) backCallback);
+            backCallback = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        internalBackEnabled = false;
+        updateBackCallback();
+        super.onDestroy();
+    }
+
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        handleBack();
     }
 
     public class Bridge {
+        /** Page reports whether an internal view/dialog is showing. */
+        @JavascriptInterface
+        public void setInternalBack(final boolean enabled) {
+            runOnUiThread(new Runnable() { public void run() {
+                internalBackEnabled = enabled;
+                updateBackCallback();
+            } });
+        }
+
         @JavascriptInterface
         public boolean getSecureFlag() {
             return secureEnabled();

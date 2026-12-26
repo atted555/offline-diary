@@ -115,7 +115,7 @@ const LS_KEY="offline-diary-v1";
 const ITERATIONS=600000; // v1.6 新加密 60万次；解密按文件头 kdf.iterations 读，兼容旧备份
 let password=null, entries=[], editingId=null, vaultObj=null;
 let meta={lastExportAt:0,dirty:false,revision:0,exportedRevision:0,contentHash:"",exportedHash:""};
-let currentView="setup",viewBeforeSettings="app";
+let currentView="setup",viewBeforeSettings="app",editorSnapshot="",lastBackAt=0;
 const $=id=>document.getElementById(id);
 /* ---------- 简/繁/英三语 i18n (v1.6) ---------- */
 const I18N={
@@ -154,7 +154,7 @@ importDone:function(n){return "导入成功，共 "+n+" 篇。建议再导出一
 importFail:"导入失败：文件不对或密码错误。",
 oldPwWrong:"旧密码不对。",newPwTooShort:"新密码至少8位。",
 changeDone:"密码已修改，旧备份仍需旧密码。请导出新备份。",
-settings:"设置",language:"语言",open:"打开",back:"返回",secureToggle:"防截屏/隐藏最近任务预览",secureDesc:"开启后不能截屏，最近任务里看不到日记内容。",emergency:"应急：复制/粘贴备份文本",backupHintDirty:"有未导出的修改，点此去备份 ›",backupHintNever:"还没有备份过，点此去备份 ›",exportCancelled:"已取消导出，没有生成备份文件。",exportFailed:"导出失败，换个文件夹再试。",dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
+settings:"设置",language:"语言",open:"打开",back:"返回",secureToggle:"防截屏/隐藏最近任务预览",secureDesc:"开启后不能截屏，最近任务里看不到日记内容。",emergency:"应急：复制/粘贴备份文本",backupHintDirty:"有未导出的修改，点此去备份 ›",backupHintNever:"还没有备份过，点此去备份 ›",exportCancelled:"已取消导出，没有生成备份文件。",exportFailed:"导出失败，换个文件夹再试。",dlgDiscardTitle:"放弃修改",dlgDiscardMsg:"这篇有未保存的修改，返回将放弃这些修改。",dlgDiscardOk:"放弃",dlgOk:"确定",dlgLockTitle:"锁定日记",dlgLockOk:"直接锁定",dlgDeleteTitle:"删除日记",dlgDeleteOk:"删除",dlgImportTitle:"导入备份",dlgImportOk:"确定导入"},
 en:{appTitle:"Offline Diary",appSub:"Purely local · No cloud · No internet permission",lock:"Lock",
 setupTitle:"Set Password",setupDesc:"First time here? Set a password. Your diary is encrypted with it and stored only on this phone. If you forget the password, your data cannot be recovered, so please remember it.",
 pwSetPh:"Set password (8+ chars, 3 character types)",pwAgainPh:"Enter it again",
@@ -190,7 +190,7 @@ importDone:function(n){return "Import successful: "+n+" entries. Export a fresh 
 importFail:"Import failed: wrong file or wrong password.",
 oldPwWrong:"Old password is incorrect.",newPwTooShort:"New password must be at least 8 characters.",
 changeDone:"Password changed. Old backups still need the old password. Export a new backup.",
-settings:"Settings",language:"Language",open:"Open",back:"Back",secureToggle:"Block screenshots / hide recent-apps preview",secureDesc:"When on, screenshots are blocked and the diary is hidden in recent apps.",emergency:"Emergency: copy/paste backup text",backupHintDirty:"Unexported changes — tap to back up ›",backupHintNever:"No backup yet — tap to back up ›",exportCancelled:"Export cancelled. No backup file was created.",exportFailed:"Export failed. Try another folder.",dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
+settings:"Settings",language:"Language",open:"Open",back:"Back",secureToggle:"Block screenshots / hide recent-apps preview",secureDesc:"When on, screenshots are blocked and the diary is hidden in recent apps.",emergency:"Emergency: copy/paste backup text",backupHintDirty:"Unexported changes — tap to back up ›",backupHintNever:"No backup yet — tap to back up ›",exportCancelled:"Export cancelled. No backup file was created.",exportFailed:"Export failed. Try another folder.",dlgDiscardTitle:"Discard Changes",dlgDiscardMsg:"This entry has unsaved changes. Going back will discard them.",dlgDiscardOk:"Discard",dlgOk:"OK",dlgLockTitle:"Lock Diary",dlgLockOk:"Lock Anyway",dlgDeleteTitle:"Delete Entry",dlgDeleteOk:"Delete",dlgImportTitle:"Import Backup",dlgImportOk:"Import"}
 ,
 tw:{appTitle:"離線日記",appSub:"純本機 · 不上雲端 · 無網路權限",lock:"鎖定",
 setupTitle:"設定密碼",setupDesc:"第一次使用，請設定一個密碼。日記會用這個密碼加密，只存在這台手機裡。忘記密碼將無法復原資料，請務必記住。",
@@ -227,7 +227,7 @@ importDone:function(n){return "匯入成功，共 "+n+" 篇。建議再匯出一
 importFail:"匯入失敗：檔案不對或密碼錯誤。",
 oldPwWrong:"舊密碼不對。",newPwTooShort:"新密碼至少8位。",
 changeDone:"密碼已變更，舊備份仍需舊密碼。請匯出新備份。",
-settings:"設定",language:"語言",open:"開啟",back:"返回",secureToggle:"防截圖/隱藏最近任務預覽",secureDesc:"開啟後不能截圖，最近任務裡看不到日記內容。",emergency:"應急：複製/貼上備份文字",backupHintDirty:"有未匯出的修改，點此去備份 ›",backupHintNever:"還沒有備份過，點此去備份 ›",exportCancelled:"已取消匯出，沒有產生備份檔案。",exportFailed:"匯出失敗，換個資料夾再試。",dlgOk:"確定",dlgLockTitle:"鎖定日記",dlgLockOk:"直接鎖定",dlgDeleteTitle:"刪除日記",dlgDeleteOk:"刪除",dlgImportTitle:"匯入備份",dlgImportOk:"確定匯入"}
+settings:"設定",language:"語言",open:"開啟",back:"返回",secureToggle:"防截圖/隱藏最近任務預覽",secureDesc:"開啟後不能截圖，最近任務裡看不到日記內容。",emergency:"應急：複製/貼上備份文字",backupHintDirty:"有未匯出的修改，點此去備份 ›",backupHintNever:"還沒有備份過，點此去備份 ›",exportCancelled:"已取消匯出，沒有產生備份檔案。",exportFailed:"匯出失敗，換個資料夾再試。",dlgDiscardTitle:"放棄修改",dlgDiscardMsg:"這篇有未儲存的修改，返回將放棄這些修改。",dlgDiscardOk:"放棄",dlgOk:"確定",dlgLockTitle:"鎖定日記",dlgLockOk:"直接鎖定",dlgDeleteTitle:"刪除日記",dlgDeleteOk:"刪除",dlgImportTitle:"匯入備份",dlgImportOk:"確定匯入"}
 };
 let lang="zh";
 try{const savedLang=localStorage.getItem("offline-diary-lang");if(savedLang==="en"||savedLang==="zh"||savedLang==="tw")lang=savedLang;}catch(e){}
@@ -325,12 +325,12 @@ function showDialog(opts){
     cancel.textContent=t("cancel");cancel.classList.toggle("hidden",!!opts.noCancel);
     ok.textContent=opts.okText||t("dlgOk");
     ok.className=opts.danger?"dlg-danger":"dlg-ok";
-    $("dlgOverlay").classList.remove("hidden");
+    $("dlgOverlay").classList.remove("hidden");notifyNativeBack();
     setTimeout(()=>{(opts.input?inp:ok).focus();},50);
   });
 }
 function closeDialog(value){
-  $("dlgOverlay").classList.add("hidden");
+  $("dlgOverlay").classList.add("hidden");notifyNativeBack();
   $("dlgInput").value="";
   const r=dlgResolve;dlgResolve=null;if(r)r(value);
 }
@@ -475,7 +475,28 @@ function show(id){currentView=id;["setup","unlock","app","editor","settings","ba
   const unlocked=!!password;
   $("lockRow").classList.toggle("hidden",!unlocked);
   $("changeCard").classList.toggle("hidden",!unlocked);
-  $("backupEntryBtn").disabled=!unlocked;}
+  $("backupEntryBtn").disabled=!unlocked;notifyNativeBack();}
+/* ---------- 全面屏手势/系统返回 (v1.7.1) ---------- */
+function isInternalView(){return currentView==="editor"||currentView==="settings"||currentView==="backup"||!$("dlgOverlay").classList.contains("hidden");}
+function notifyNativeBack(){try{if(window.AndroidBridge&&AndroidBridge.setInternalBack)AndroidBridge.setInternalBack(isInternalView());}catch(e){}}
+function editorDirty(){return JSON.stringify([$("eDate").value,$("eTitle").value,$("eMood").value,$("eBody").value])!==editorSnapshot;}
+async function leaveEditor(){
+  if(editorDirty()&&!(await dlgConfirm(t("dlgDiscardTitle"),t("dlgDiscardMsg"),t("dlgDiscardOk"),true)))return;
+  show("app");render();
+}
+window.__handleBack=function(){
+  const now=Date.now();
+  if(now-lastBackAt<600)return true; // 同一次边缘滑动可能同时触发系统手势和页面手势，只处理一次
+  if(!$("dlgOverlay").classList.contains("hidden")){
+    lastBackAt=now;closeDialog($("dlgInput").classList.contains("hidden")?false:null);return true;
+  }
+  if(currentView==="editor"){lastBackAt=now;leaveEditor();return true;}
+  if(currentView==="settings"){lastBackAt=now;
+    show(password?"app":(viewBeforeSettings==="setup"||viewBeforeSettings==="unlock"?viewBeforeSettings:"unlock"));
+    if(password)render();return true;}
+  if(currentView==="backup"){lastBackAt=now;show(password?"app":"unlock");if(password)render();return true;}
+  return false; // 列表/设置密码/解锁：放行退出
+};
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function highlight(text,q){
   const raw=String(text||"");
@@ -508,7 +529,8 @@ function openEditor(id){
   $("editorTitle").textContent=e?t("editDiary"):t("writeDiary");
   $("eDate").value=e?e.date:new Date().toISOString().slice(0,10);
   $("eTitle").value=e?e.title:"";$("eMood").value=e?(e.mood||""):"";$("eBody").value=e?e.body:"";
-  $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";show("editor");
+  $("deleteBtn").classList.toggle("hidden",!e);$("editorErr").textContent="";
+  editorSnapshot=JSON.stringify([$("eDate").value,$("eTitle").value,$("eMood").value,$("eBody").value]);show("editor");
 }
 $("langBtn").onclick=()=>setLang(lang==="zh"?"tw":lang==="tw"?"en":"zh");
 $("settingsBtn").onclick=()=>{if(currentView!=="settings"&&currentView!=="backup")viewBeforeSettings=currentView;show("settings");updateExportStatus();};
@@ -555,7 +577,7 @@ window.addEventListener("beforeunload",e=>{
 });
 $("fab").onclick=()=>openEditor(null);
 $("search").oninput=render;
-$("cancelBtn").onclick=()=>{show("app");render();};
+$("cancelBtn").onclick=()=>leaveEditor();
 $("saveBtn").onclick=async()=>{
   const title=$("eTitle").value.trim(),body=$("eBody").value.trim();
   if(!title&&!body){$("editorErr").textContent=t("needTitleOrBody");return;}
@@ -625,6 +647,29 @@ $("changeBtn").onclick=async()=>{
   password=$("newPw").value;$("oldPw").value="";$("newPw").value="";$("changeRemember").checked=false;updateChangeState();
   await persist();$("changeMsg").style.color="#9db9ff";$("changeMsg").textContent=t("changeDone");
 };
+/* 页面内边缘滑动返回：左边缘右滑 / 右边缘左滑，仅内部页面；与系统全面屏手势互为兜底 */
+(function(){
+  let start=null;const EDGE=24,MIN_DX=64;
+  document.addEventListener("touchstart",e=>{
+    start=null;
+    if(e.touches.length!==1||!isInternalView())return;
+    const t0=e.touches[0];
+    if(t0.clientX<=EDGE)start={x:t0.clientX,y:t0.clientY,t:Date.now(),dir:1};
+    else if(t0.clientX>=window.innerWidth-EDGE)start={x:t0.clientX,y:t0.clientY,t:Date.now(),dir:-1};
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(!start||e.touches.length!==1)return;
+    const t0=e.touches[0],dx=(t0.clientX-start.x)*start.dir,dy=Math.abs(t0.clientY-start.y);
+    if(dx>10&&dx>dy)e.preventDefault(); // 横向占优时阻止滚动/选字抢手势
+  },{passive:false});
+  document.addEventListener("touchend",e=>{
+    if(!start)return;const s=start;start=null;
+    const t0=e.changedTouches[0];if(!t0)return;
+    const dx=(t0.clientX-s.x)*s.dir,dy=Math.abs(t0.clientY-s.y);
+    if(dx>=MIN_DX&&dx>=dy*1.5&&Date.now()-s.t<=700)window.__handleBack();
+  },{passive:true});
+  document.addEventListener("touchcancel",()=>{start=null;},{passive:true});
+})();
 (async()=>{
   try{vaultObj=await loadVault();}
   catch(e){vaultObj=null;}
